@@ -115,26 +115,35 @@ async def recheck(owner_id: str, business_id: str) -> dict | None:
     return stats
 
 
+BACKFILL_VERSION = 2  # bump to re-run the re-check on every real card at the next start
+
+
 async def backfill():
-    """Once per deploy-flag: all real (non-test, non-demo) businesses with teaching calls. Idempotent."""
-    if await db.migrations.find_one({"key": "card_recheck_v1"}):
+    """All real (non-test, non-demo) businesses with teaching calls, once per BACKFILL_VERSION. Failed cards retry next start."""
+    key = f"card_recheck_backfill_v{BACKFILL_VERSION}"
+    mark = await db.migrations.find_one({"key": key}) or {}
+    if mark.get("complete"):
         return
+    done_owners = set(mark.get("done_owners") or [])
     owners = await db.teaching_calls.distinct("owner_id", {"number": {"$type": "int"}})
-    done, failed = 0, 0
+    cards, closed, failed = 0, 0, 0
     for uid in owners:
+        if uid in done_owners:
+            continue
         user = await db.users.find_one({"user_id": uid}, {"_id": 0, "is_test": 1, "is_demo": 1})
         biz = await db.businesses.find_one({"owner_id": uid}, {"_id": 0, "business_id": 1, "is_demo": 1})
         if user is None or biz is None or user.get("is_test") or user.get("is_demo") or biz.get("is_demo") or uid.startswith(("tscheck", "test")):
             continue
         try:
-            await recheck(uid, biz["business_id"])
-            done += 1
+            stats = await recheck(uid, biz["business_id"])
+            cards += 1
+            closed += len((stats or {}).get("closed", [])) + len((stats or {}).get("dropped", []))
+            done_owners.add(uid)
         except Exception as e:
             failed += 1
             logger.warning(f"Card re-check backfill failed for {uid}: {type(e).__name__}: {e}")
-    if failed:  # no flag: it retries on the next start
-        return
-    await db.migrations.update_one({"key": "card_recheck_v1"}, {"$set": {"key": "card_recheck_v1", "at": now_iso(), "owners": done}}, upsert=True)
+    await db.migrations.update_one({"key": key}, {"$set": {"key": key, "at": now_iso(), "done_owners": sorted(done_owners), "complete": not failed}}, upsert=True)
+    logger.info(f"RECHECK_BACKFILL v{BACKFILL_VERSION}: {cards} cards, {closed} items closed" + (f", {failed} failed (retry next start)" if failed else ""))
 
 
 @router.post("/test/card/recheck", summary="TEST HOOK (preview only): run the card re-check for the signed-in owner")

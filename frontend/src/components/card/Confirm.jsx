@@ -6,7 +6,7 @@ import { api, errMsg } from "../../lib/api";
 
 export const NEEDS_ANSWER_ID = "needs-answer";
 
-const pulse = () => {
+export const pulse = () => {
   const el = document.getElementById(NEEDS_ANSWER_ID);
   if (!el) return;
   el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -15,7 +15,7 @@ const pulse = () => {
   el.classList.add("pulse-ink");
 };
 
-export const LooksRight = ({ card, onCard, onDone }) => {
+export const LooksRight = ({ card, onCard, onDone, label = "Looks right - start practice" }) => {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const navigate = useNavigate();
@@ -40,8 +40,8 @@ export const LooksRight = ({ card, onCard, onDone }) => {
   };
   return (
     <div className="flex flex-col items-stretch gap-1 sm:items-end">
-      <button type="button" onClick={click} disabled={busy} data-testid="looks-right-button" className="btn btn-primary">
-        {busy && <Loader2 className="h-4 w-4 animate-spin" />} Looks right - start practice
+      <button type="button" onClick={click} disabled={busy} data-testid="looks-right-button" className="btn btn-lg btn-primary">
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />} {label}
       </button>
       {open > 0 && hint && <span data-testid="looks-right-blocked" className="text-sm text-ink">Answer {open} item{open === 1 ? "" : "s"} to continue</span>}
     </div>

@@ -3,9 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, errMsg } from "../lib/api";
-import { AppShell, PageHeader, PageSkeleton, Panel, Details } from "../components/app/AppShell";
+import { AppShell, Hero, PageSkeleton, Fold } from "../components/app/AppShell";
 import { OpenTimes } from "../components/practice/OpenTimes";
 import { RunView } from "../components/practice/RunView";
+import { LiveRound } from "../components/practice/LiveRound";
 import { Lessons } from "../components/practice/Lessons";
 import { BookingChart } from "../components/practice/BookingChart";
 import { ReportCard } from "../components/practice/DrivingTest";
@@ -13,27 +14,20 @@ import { useReveal } from "../components/practice/useReveal";
 import { OvernightButton, useNightly } from "../components/results/Overnight";
 import { useNextStep, NextButton } from "../components/app/nextStep";
 
-const Btn = ({ primary, onClick, busy, testId, children, disabled }) => (
-  <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} className={`btn ${primary ? "btn-primary" : "btn-outline"}`}>
+const Btn = ({ primary, onClick, busy, testId, children }) => (
+  <button type="button" onClick={onClick} disabled={busy} data-testid={testId} className={`btn btn-lg ${primary ? "btn-primary" : "btn-outline"}`}>
     {busy && <Loader2 className="h-4 w-4 animate-spin" />}{children}
   </button>
 );
 
 const Actions = ({ s, step, busy, start }) => {
-  if (s.running) return <span className="inline-flex h-12 items-center gap-2 text-sm text-body" data-testid="practice-running"><Loader2 className="h-4 w-4 animate-spin" /> Practising…</span>;
+  if (s.running) return <span className="inline-flex h-14 items-center gap-2 text-lg text-body" data-testid="practice-running"><Loader2 className="h-5 w-5 animate-spin" /> Practising…</span>;
   const retake = s.golive.enabled && s.can_test && <Btn onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Retake driving test</Btn>;
-  if (step?.key === "practice" && s.next_round <= 3) return <Btn primary onClick={() => start("/practice/rounds")} busy={busy} testId="start-round-button">Run practice</Btn>;
+  if (step?.key === "practice" && s.next_round <= 3) return <Btn primary onClick={() => start("/practice/rounds")} busy={busy} testId="start-round-button">Start a practice round</Btn>;
   if (step?.key === "test" && s.practice_more && !s.can_test) return <Btn primary onClick={() => start("/practice/focus")} busy={busy} testId="practice-more-button">Practice more</Btn>;
-  if (step?.key === "test" && s.can_test) return <Btn primary onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Take driving test</Btn>;
+  if (step?.key === "test" && s.can_test) return <Btn primary onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Take the driving test</Btn>;
   return <>{retake}<NextButton step={step} /></>;
 };
-
-const Big = ({ label, value, testId }) => (
-  <div className="rounded-panel border border-hairline p-4 sm:p-5">
-    <p className="text-xs text-body sm:text-sm">{label}</p>
-    <p className="mt-1 text-[28px] font-normal leading-none tracking-[-0.03em] text-ink sm:text-[40px]" data-testid={testId}>{value}</p>
-  </div>
-);
 
 const Overnight = () => {
   const [s, load] = useNightly();
@@ -66,45 +60,20 @@ export default function Practice() {
   const runs = [...s.runs].reverse();
   const current = runs[0];
   const lastTest = runs.find((r) => r.kind === "test" && r.status === "done");
-  const lastDone = runs.find((r) => r.status === "done");
-  const rate = lastDone?.conversations.length ? `${Math.round((100 * lastDone.booked) / lastDone.conversations.length)}%` : "–";
-  const mistakes = lastDone ? lastDone.conversations.reduce((n, c) => n + (c.grade?.mistakes?.length || 0), 0) : 0;
-  const waiting = s.lessons.filter((l) => l.status === "proposed").length;
   const ffw = (id) => setFf((p) => ({ ...p, [id]: true }));
+  const rv = (r) => <RunView key={r.run_id} run={r} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />;
   return (
     <AppShell testId="practice-page">
-      <PageHeader testId="practice-title" title="Practice" sub={`${s.assistant_name} chats with pretend customers for ${s.business_name}, using only your card. Nobody real is contacted.`}>
+      <Hero testId="practice-title" title={`${s.assistant_name} practices with pretend customers`} text="Chats built from your card. Nobody real is contacted.">
         <Actions s={s} step={step} busy={busy} start={start} />
-      </PageHeader>
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <Big label="Booking rate this round" value={rate} testId="practice-rate" />
-        <Big label="Mistakes caught" value={mistakes} testId="practice-mistakes" />
-        <Big label="Lessons waiting" value={waiting} testId="practice-lessons-waiting" />
-      </div>
+      </Hero>
+      {current && <LiveRound key={current.run_id} run={current} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />}
+      {!s.running && <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />}
+      {lastTest && <ReportCard run={lastTest} />}
       <BookingChart chart={s.chart} />
-      {s.runs.length === 0 ? (
-        <Panel testId="practice-empty"><p className="text-body">No rounds yet. Run the first round to watch {s.assistant_name} practice.</p></Panel>
-      ) : (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-8">
-            {current && <RunView run={current} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />}
-            {runs.length > 1 && (
-              <Details label={`Show earlier rounds (${runs.length - 1})`} testId="earlier-rounds-toggle">
-                <div className="space-y-6">{runs.slice(1).map((r) => <RunView key={r.run_id} run={r} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />)}</div>
-              </Details>
-            )}
-          </div>
-          <aside className="space-y-6 lg:col-span-4">
-            {lastTest && <ReportCard run={lastTest} />}
-            <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />
-          </aside>
-        </div>
-      )}
-      <Panel>
-        <Details label="Open times and overnight practice" testId="practice-more-details">
-          <div className="space-y-5"><OpenTimes ot={s.open_times} /><Overnight /></div>
-        </Details>
-      </Panel>
+      {runs.length > 1 && <Fold title="Earlier rounds" count={runs.length - 1} testId="earlier-rounds-toggle"><div className="space-y-6">{runs.slice(1).map(rv)}</div></Fold>}
+      <Fold title="Open times" testId="practice-open-times"><OpenTimes ot={s.open_times} /></Fold>
+      <Fold title="Overnight practice" testId="practice-more-details"><Overnight /></Fold>
     </AppShell>
   );
 }

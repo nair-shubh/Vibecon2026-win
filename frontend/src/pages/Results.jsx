@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api, errMsg } from "../lib/api";
-import { AppShell, PageHeader, PageSkeleton, Panel } from "../components/app/AppShell";
+import { AppShell, Hero, PageSkeleton, Panel, Fold } from "../components/app/AppShell";
 import { RateChart } from "../components/results/RateChart";
 import { Learned } from "../components/results/Learned";
 import { RecentCalls } from "../components/results/RecentCalls";
+import { LatestRealCall } from "../components/results/LatestRealCall";
 import { OvernightCard } from "../components/results/Overnight";
 import { useNextStep, NextButton } from "../components/app/nextStep";
 
@@ -27,9 +28,9 @@ export default function Results() {
   const s = r.stats;
   return (
     <AppShell testId="results-page">
-      <PageHeader testId="results-title" title="Results" sub={`What ${r.assistant_name}'s real calls have done for ${r.business_name}.`}>
+      <Hero testId="results-title" title="Results" text={`What ${r.assistant_name}'s real calls have done for ${r.business_name}.`}>
         {step && step.key !== "results" && <NextButton step={step} />}
-      </PageHeader>
+      </Hero>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-5" data-testid="results-kpis">
         <Kpi label="Calls" value={s.calls} sub={s.calls ? `${s.answered} answered` : "No real calls yet"} testId="stat-calls" />
         <Kpi label="Booked" value={s.booked} testId="stat-booked" />
@@ -37,15 +38,15 @@ export default function Results() {
         <Kpi label="Money collected" value={usd(s.money.total)} sub={`${usd(s.money.today)} today`} testId="stat-money" />
         <Kpi label="Minutes saved" value={s.minutes} sub={`of calling done by ${r.assistant_name}`} testId="stat-minutes" />
       </div>
+      {r.recent[0] && <LatestRealCall c={r.recent[0]} />}
       <Panel testId="rate-over-time" title="Booking rate over time">
-        <p className="-mt-3 text-sm text-body">Practice, then the driving test, then real calls in groups of 3. Dashed lines mark kept lessons.</p>
         <RateChart chart={r.chart} />
       </Panel>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {r.recent.length > 1 && <Fold title="Earlier calls" count={r.recent.length - 1} testId="earlier-calls"><RecentCalls calls={r.recent.slice(1)} /></Fold>}
+      <Fold title={`What ${r.assistant_name} learned`} testId="results-learned">
         <Learned lessons={r.lessons} playbook={r.playbook} learn={r.learn} assistant={r.assistant_name} onChange={load} />
-        <RecentCalls calls={r.recent} />
-      </div>
-      <OvernightCard />
+      </Fold>
+      <Fold title="Overnight practice" testId="results-overnight"><OvernightCard /></Fold>
     </AppShell>
   );
 }

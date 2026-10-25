@@ -3,16 +3,17 @@ import { useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, errMsg } from "../lib/api";
-import { AppShell, PageHeader, PageSkeleton } from "../components/app/AppShell";
+import { AppShell, Hero, PageSkeleton } from "../components/app/AppShell";
 import { StudyingView, RunNotices } from "../components/card/StudyProgress";
-import { CardGroup, GROUPS } from "../components/card/CardSection";
+import { CardTiles, GROUPS } from "../components/card/CardSection";
 import { NeedsAnswer } from "../components/card/NeedsAnswer";
 import { TeachingCall } from "../components/card/TeachingCall";
-import { LooksRight } from "../components/card/Confirm";
+import { LooksRight, pulse } from "../components/card/Confirm";
 import { useNextStep, NextButton } from "../components/app/nextStep";
 
 const POLL_MS = 1500;
 const TOPIC = { service_area: "service_area", fees: "fees", hours: "hours", warranty: "warranty" };
+const TILE = { "Service area": "Area" };
 
 const useStudyPolling = (run, onFinished, setRun) => {
   useEffect(() => {
@@ -35,10 +36,16 @@ const groupsFor = (card, sections) => {
   const applies = card.business_kind?.applies || {};
   const used = new Set(GROUPS.flatMap(([, ids]) => ids));
   const extra = sections.filter((s) => !used.has(s.id)).map((s) => s.id);
-  return GROUPS.map(([title, ids], i) => [title, i === 4 ? [...ids, ...extra] : ids])
+  return GROUPS.map(([title, ids], i) => [TILE[title] || title, i === 4 ? [...ids, ...extra] : ids])
     .map(([title, ids]) => [title, ids.filter((id) => byId[id]).map((id) => ({ section: byId[id], facts: card.facts.filter((f) => f.section === id) }))
       .filter((p) => p.facts.length || applies[TOPIC[p.section.id]] !== false)])
     .filter(([, parts]) => parts.length);
+};
+
+const HeroAction = ({ step, card, onCard, refresh, open, blocking }) => {
+  if (step?.key !== "card") return <NextButton step={step} />;
+  if (blocking) return <button type="button" onClick={pulse} data-testid="answer-questions-button" className="btn btn-lg btn-primary">Answer {open} question{open === 1 ? "" : "s"}</button>;
+  return <LooksRight card={card} onCard={onCard} onDone={refresh} label="Start practice" />;
 };
 
 export default function BusinessCard() {
@@ -60,6 +67,8 @@ export default function BusinessCard() {
 
   useEffect(() => { load(); }, [load]);
   useStudyPolling(run, load, setRun);
+  const onCard = (card) => setData((d) => ({ ...d, card }));
+  const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
 
   const study = async () => {
     setStarting(true);
@@ -72,34 +81,34 @@ export default function BusinessCard() {
       setStarting(false);
     }
   };
-  const onCard = (card) => setData((d) => ({ ...d, card }));
-  const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
 
   if (!data) return <PageSkeleton testId="card-loading" />;
   const { card, sections, business } = data;
+  const a = business.assistant_name;
+  const open = card.conflicts.length + (card.please_confirm || []).length + card.missing.length;
+  const blocking = card.conflicts.length + (card.please_confirm || []).length;
   return (
     <AppShell testId="card-page">
-      {run?.active ? <StudyingView run={run} assistantName={business.assistant_name} /> : (
+      {run?.active ? <StudyingView run={run} assistantName={a} /> : (
         <>
-          <PageHeader testId="card-title" title={business.business_name} sub={`Everything ${business.assistant_name} will tell customers. Fix what's wrong and answer what's open.`}>
-            {step?.key === "card" ? <LooksRight card={card} onCard={onCard} onDone={refresh} /> : <NextButton step={step} />}
-          </PageHeader>
-          <div className="-mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-body">
-            {card.studied_at && <span data-testid="card-studied-at">Last studied {new Date(card.studied_at).toLocaleString()}</span>}
-            <button type="button" onClick={study} disabled={starting} data-testid="study-button" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline">
-              {starting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Study my business again
-            </button>
-          </div>
+          <Hero testId="card-title" title={`Teach ${a} your business`} text={<span data-testid="card-status-line">{a} knows {card.facts.length} facts. {open} question{open === 1 ? "" : "s"} left.</span>}
+            aside={
+              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-body">
+                {card.studied_at && <span data-testid="card-studied-at">Studied {new Date(card.studied_at).toLocaleDateString()}</span>}
+                <button type="button" onClick={study} disabled={starting} data-testid="study-button" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline">
+                  {starting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Study my business again
+                </button>
+                {step?.key === "card" && !blocking && open > 0 && <button type="button" onClick={pulse} className="underline-offset-4 hover:text-ink hover:underline">or answer {open} optional questions</button>}
+              </div>
+            }>
+            <HeroAction step={step} card={card} onCard={onCard} refresh={refresh} open={open} blocking={blocking} />
+          </Hero>
           <RunNotices run={run} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="space-y-8 rounded-panel border border-hairline bg-white p-5 sm:p-6 lg:col-span-8" data-testid="card-facts">
-              {groupsFor(card, sections).map(([title, parts]) => <CardGroup key={title} title={title} parts={parts} onCard={onCard} />)}
-            </div>
-            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4 lg:self-start">
-              <NeedsAnswer card={card} onCard={onCard} />
-              <TeachingCall assistantName={business.assistant_name} onCard={onCard} reloadCard={load} />
-            </aside>
+            <div className="lg:col-span-7"><NeedsAnswer card={card} onCard={onCard} /></div>
+            <div className="lg:col-span-5"><TeachingCall assistantName={a} onCard={onCard} reloadCard={load} /></div>
           </div>
+          <CardTiles groups={groupsFor(card, sections)} onCard={onCard} />
         </>
       )}
     </AppShell>

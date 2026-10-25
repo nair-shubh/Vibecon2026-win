@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-BUILD_ID = "v2026.10.25-1624"
+BUILD_ID = "v2026.10.25-1642"
 
 router = APIRouter(prefix="/api", tags=["meta"])
 

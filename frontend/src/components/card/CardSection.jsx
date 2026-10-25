@@ -78,6 +78,28 @@ const AddFact = ({ section, onCard, multi }) => {
   return <button type="button" onClick={() => setAdding(true)} data-testid={`add-fact-${section.id}`} className="text-sm text-body hover:text-ink">+ Add{multi ? ` ${section.label.toLowerCase()}` : ""}</button>;
 };
 
+export const CardTiles = ({ groups, onCard }) => {
+  const [open, setOpen] = useState(null);
+  const shown = groups.find(([t]) => t === open);
+  return (
+    <section data-testid="card-facts">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {groups.map(([title, parts]) => {
+          const n = parts.reduce((s, p) => s + p.facts.length, 0);
+          return (
+            <button key={title} type="button" onClick={() => setOpen(open === title ? null : title)} data-testid={`card-tile-${title.toLowerCase().replace(" ", "-")}`}
+              className={`rounded-panel border p-4 text-left transition-colors ${open === title ? "border-ink" : "border-hairline hover:bg-soft"}`}>
+              <p className="text-sm text-body">{title}</p>
+              <p className="mt-1 text-[28px] font-normal leading-none tracking-[-0.03em] text-ink">{n}</p>
+            </button>
+          );
+        })}
+      </div>
+      {shown && <div className="mt-4 rounded-panel border border-hairline bg-white p-5 sm:p-6"><CardGroup title={shown[0]} parts={shown[1]} onCard={onCard} /></div>}
+    </section>
+  );
+};
+
 export const CardGroup = ({ title, parts, onCard }) => {
   const facts = parts.flatMap((p) => p.facts);
   return (

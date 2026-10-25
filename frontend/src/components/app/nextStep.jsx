@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -27,6 +27,7 @@ export const NextStepProvider = ({ children }) => {
     api.get("/card").catch(() => null), api.get("/practice").catch(() => null), api.get("/golive").catch(() => null),
   ]).then(([c, p, g]) => setBase({
     business: c?.data?.business?.business_name || "",
+    assistant: c?.data?.business?.assistant_name || "",
     cardConfirmed: !!c?.data?.card?.confirmed_at,
     roundsDone: !!p && (p.data.next_round > 3 || p.data.can_test),
     passed: !!g && !g.data.locked,
@@ -46,8 +47,9 @@ export const useNextStep = (overrides) => {
   return { state, step: state ? computeNextStep(state) : null, refresh: ctx?.refresh };
 };
 
-export const NextButton = ({ step, testId = "next-step-button" }) => {
+export const NextButton = ({ step, testId = "next-step-button", large = true }) => {
   const navigate = useNavigate();
-  if (!step) return null;
-  return <button type="button" onClick={() => navigate(step.to)} data-testid={testId} className="btn btn-primary">{step.label}</button>;
+  const { pathname } = useLocation();
+  if (!step || (large && !pathname.startsWith(step.to))) return null;
+  return <button type="button" onClick={() => navigate(step.to)} data-testid={testId} className={`btn btn-primary ${large ? "btn-lg" : ""}`}>{step.label}</button>;
 };

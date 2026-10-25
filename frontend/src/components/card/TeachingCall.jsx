@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { PhoneCall, Keyboard, Loader2, PhoneOff, CheckCircle2, AlertTriangle } from "lucide-react";
 import { api, errMsg } from "../../lib/api";
 import { TypeItInstead } from "./TypeItInstead";
-import { CallHistory } from "./CallHistory";
+import { CallHistory, LatestCall } from "./CallHistory";
 
 const ACTIVE_LABEL = { dialing: "Dialing…", ringing: "Ringing your phone…", in_progress: "On the call", processing: "Adding your answers to the card…" };
 const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -59,20 +59,24 @@ export const TeachingCall = ({ assistantName, onCard, reloadCard }) => {
     }
   };
 
+  const [history, setHistory] = useState([]);
+  useEffect(() => { api.get("/calls/history").then(({ data }) => setHistory(data.calls.filter((c) => !c.active && c.status !== "processing"))).catch(() => {}); }, [call?.call_id, call?.status]);
+
   return (
-    <section data-testid="teaching-call-panel" className="rounded-panel border border-hairline bg-white p-5">
-      <h2 className="text-lg font-medium tracking-[-0.01em] text-ink">Teaching call</h2>
-      <p className="mt-1 text-sm text-body">{assistantName} calls your cell, asks about anything open, and adds your answers to the card. About 5 minutes.</p>
-      <button type="button" onClick={callMe} disabled={active || starting || (caughtUp && !active)} data-testid="call-me-now-button" className="btn btn-lg btn-outline mt-4 w-full">
+    <section data-testid="teaching-call-panel" className="rounded-panel border border-hairline bg-white p-6">
+      <h2 className="text-xl font-medium tracking-[-0.01em] text-ink">Teaching call</h2>
+      <p className="mt-1 text-[15px] text-body">{assistantName} calls your cell and asks what's open. About 5 minutes.</p>
+      <button type="button" onClick={callMe} disabled={active || starting || (caughtUp && !active)} data-testid="call-me-now-button" className="btn btn-lg btn-outline mt-5 w-full">
         {active || starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <PhoneCall className="h-4 w-4" />}
         {active ? "Calling you now…" : "Call me now"}
       </button>
-      <button type="button" onClick={() => setTyping((t) => !t)} data-testid="type-it-instead-button" className="mt-2 inline-flex items-center gap-1.5 text-sm text-body hover:text-ink">
+      <button type="button" onClick={() => setTyping((t) => !t)} data-testid="type-it-instead-button" className="mt-3 inline-flex items-center gap-1.5 text-sm text-body hover:text-ink">
         <Keyboard className="h-3.5 w-3.5" /> Type it instead
       </button>
       <div className="mt-4 empty:hidden"><Status call={call} error={error} caughtUp={caughtUp} /></div>
       {typing && <TypeItInstead onCard={onCard} onClose={() => { setTyping(false); reloadState(); }} />}
-      <CallHistory reloadKey={`${call?.call_id}-${call?.status}`} />
+      {history[0] && <LatestCall call={history[0]} assistantName={assistantName} />}
+      {history.length > 1 && <div className="mt-5"><CallHistory calls={history.slice(1)} /></div>}
     </section>
   );
 };

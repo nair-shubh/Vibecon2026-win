@@ -4,100 +4,83 @@ import { api } from "../../lib/api";
 import { sourceName } from "./SourceTag";
 import { InlineForm, SaveError } from "./InlineForm";
 
-const ONE = [{ key: "value", placeholder: "Your answer", grow: true, autoFocus: true }];
+export const NEEDS_ANSWER_ID = "needs-answer";
 
-const useAct = (onCard) => {
+const itemsOf = (card) => [
+  ...card.conflicts.map((c) => ({ kind: "conflict", id: c.conflict_id, c })),
+  ...(card.please_confirm || []).map((p) => ({ kind: "confirm", id: p.pc_id, p })),
+  ...card.missing.map((m) => ({ kind: "missing", id: m.missing_id, m })),
+];
+
+const question = (it) => (it.kind === "conflict" ? `Which ${it.c.label.toLowerCase()} is right?` : it.kind === "confirm" ? it.p.question || it.p.label : it.m.text);
+
+const Body = ({ it, onCard }) => {
+  const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(null);
   const [failed, setFailed] = useState(false);
-  const run = async (key, path, body) => {
+  const post = async (key, path, body) => {
     setBusy(key);
     setFailed(false);
-    try {
-      const { data } = await api.post(path, body);
-      onCard(data.card);
-    } catch {
-      setFailed(true);
-      setBusy(null);
-    }
+    try { const { data } = await api.post(path, body); onCard(data.card); } catch { setFailed(true); setBusy(null); }
   };
-  return { busy, failed, run };
-};
-
-const Quiet = ({ onClick, testId, children, busy }) => (
-  <button type="button" onClick={onClick} data-testid={testId} disabled={busy}
-    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink hover:bg-soft disabled:opacity-50">
-    {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}{children}
-  </button>
-);
-
-const Confirm = ({ p, onCard }) => {
-  const [editing, setEditing] = useState(!p.heard);
-  const a = useAct(onCard);
-  const path = `/card/please-confirm/${p.pc_id}/resolve`;
+  const save = (path) => (v) => api.post(path, { value: v.value.trim() }).then(({ data }) => onCard(data.card));
+  if (it.kind === "conflict") {
+    const path = `/card/conflicts/${it.id}/resolve`;
+    return (
+      <>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {it.c.options.map((o) => (
+            <button key={o.option_id} type="button" disabled={!!busy} onClick={() => post(o.option_id, path, { option_id: o.option_id })} data-testid={`conflict-pick-${o.option_id}`}
+              className="flex min-h-[72px] flex-col items-start justify-center rounded-lg border border-hairline px-4 py-3 text-left hover:border-ink">
+              <span className="break-words text-lg text-ink">{busy === o.option_id ? "Saving…" : o.value}</span>
+              <span className="eyebrow mt-1 text-[11px] text-quiet">{sourceName(o).split(" (")[0]}</span>
+            </button>
+          ))}
+        </div>
+        {typing ? <div className="mt-4"><InlineForm fields={[{ key: "value", placeholder: "Your answer", grow: true, autoFocus: true }]} onSave={save(path)} onCancel={() => setTyping(false)} testPrefix={`conflict-custom-${it.id}`} /></div>
+          : <button type="button" onClick={() => setTyping(true)} data-testid={`conflict-edit-${it.id}`} className="mt-4 text-sm text-body hover:text-ink">Type my own</button>}
+        <SaveError show={failed} testId={`conflict-error-${it.id}`} />
+      </>
+    );
+  }
+  const path = it.kind === "confirm" ? `/card/please-confirm/${it.id}/resolve` : `/card/missing/${it.id}/fill`;
+  const heard = it.kind === "confirm" ? it.p.heard : null;
   return (
-    <li data-testid={`please-confirm-${p.pc_id}`} className="py-4">
-      <p className="text-[15px] text-ink">{p.question || p.label}</p>
-      {p.heard && <p className="mt-1 text-sm text-body">Ava heard: <span className="text-ink">{p.heard}</span></p>}
-      {editing ? (
-        <div className="mt-3"><InlineForm fields={ONE} onSave={(v) => api.post(path, { value: v.value.trim() }).then(({ data }) => onCard(data.card))} onCancel={p.heard ? () => setEditing(false) : undefined} testPrefix={`please-confirm-fill-${p.pc_id}`} /></div>
-      ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Quiet onClick={() => a.run("use", path, { value: p.heard })} busy={a.busy === "use"} testId={`please-confirm-use-${p.pc_id}`}>Use this answer</Quiet>
-          <button type="button" onClick={() => setEditing(true)} data-testid={`please-confirm-edit-${p.pc_id}`} className="px-2 text-sm text-body hover:text-ink">Edit</button>
+    <>
+      {heard && <p className="mt-3 text-lg text-body">Ava heard: <span className="text-ink" data-testid={`heard-${it.id}`}>{heard}</span></p>}
+      {heard && !typing && (
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" onClick={() => post("use", path, { value: heard })} disabled={!!busy} data-testid={`please-confirm-use-${it.id}`} className="btn btn-primary">
+            {busy === "use" && <Loader2 className="h-4 w-4 animate-spin" />} Use this answer
+          </button>
+          <button type="button" onClick={() => setTyping(true)} data-testid={`please-confirm-edit-${it.id}`} className="btn btn-outline">Type my own</button>
         </div>
       )}
-      <SaveError show={a.failed} testId={`please-confirm-error-${p.pc_id}`} />
-    </li>
+      {(!heard || typing) && (
+        <div className="mt-5"><InlineForm fields={[{ key: "value", placeholder: it.kind === "missing" ? it.m.label : "Your answer", grow: true, autoFocus: !!heard }]}
+          onSave={save(path)} onCancel={heard ? () => setTyping(false) : undefined} testPrefix={`${it.kind === "missing" ? "missing" : "please-confirm"}-fill-${it.id}`} /></div>
+      )}
+      <SaveError show={failed} testId={`answer-error-${it.id}`} />
+    </>
   );
 };
-
-const Conflict = ({ c, onCard }) => {
-  const [editing, setEditing] = useState(false);
-  const a = useAct(onCard);
-  const path = `/card/conflicts/${c.conflict_id}/resolve`;
-  return (
-    <li data-testid={`conflict-${c.conflict_id}`} className="py-4">
-      <p className="text-[15px] text-ink">Which {c.label.toLowerCase()} is right?</p>
-      <div className="mt-3 flex flex-col gap-2">
-        {c.options.map((o) => (
-          <button key={o.option_id} type="button" onClick={() => a.run(o.option_id, path, { option_id: o.option_id })} disabled={!!a.busy} data-testid={`conflict-pick-${o.option_id}`}
-            className="flex items-start justify-between gap-3 rounded-lg border border-hairline px-3 py-2 text-left hover:border-ink">
-            <span className="min-w-0 break-words text-sm text-ink">{o.value}</span>
-            <span className="eyebrow shrink-0 pt-0.5 text-[11px] text-quiet">{a.busy === o.option_id ? "Saving" : sourceName(o).split(" (")[0]}</span>
-          </button>
-        ))}
-      </div>
-      {editing ? <div className="mt-3"><InlineForm fields={ONE} onSave={(v) => api.post(path, { value: v.value.trim() }).then(({ data }) => onCard(data.card))} onCancel={() => setEditing(false)} testPrefix={`conflict-custom-${c.conflict_id}`} /></div>
-        : <button type="button" onClick={() => setEditing(true)} data-testid={`conflict-edit-${c.conflict_id}`} className="mt-2 text-sm text-body hover:text-ink">Edit</button>}
-      <SaveError show={a.failed} testId={`conflict-error-${c.conflict_id}`} />
-    </li>
-  );
-};
-
-const Missing = ({ m, onCard }) => (
-  <li data-testid={`missing-${m.missing_id}`} className="py-4">
-    <p className="text-[15px] text-ink">{m.text}</p>
-    <div className="mt-3">
-      <InlineForm fields={[{ key: "value", placeholder: m.label, grow: true }]} onSave={(v) => api.post(`/card/missing/${m.missing_id}/fill`, { value: v.value.trim() }).then(({ data }) => onCard(data.card))} testPrefix={`missing-fill-${m.missing_id}`} />
-    </div>
-  </li>
-);
 
 export const NeedsAnswer = ({ card, onCard }) => {
-  const pcs = card.please_confirm || [];
-  const n = pcs.length + card.conflicts.length + card.missing.length;
+  const items = itemsOf(card);
+  const [i, setI] = useState(0);
+  const at = items.length ? Math.min(i, items.length - 1) : 0;
+  const it = items[at];
   return (
-    <section id="needs-answer" data-testid="needs-answer-panel" className="scroll-mt-6 rounded-panel border border-hairline bg-white p-5">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-medium tracking-[-0.01em] text-ink">Needs your answer</h2>
-        <span className="eyebrow text-quiet" data-testid="needs-answer-count">{n}</span>
-      </div>
-      {n === 0 ? <p className="mt-2 text-sm text-body" data-testid="needs-answer-empty">Nothing open. Your card is complete.</p> : (
-        <ul className="divide-y divide-hairline">
-          {card.conflicts.map((c) => <Conflict key={c.conflict_id} c={c} onCard={onCard} />)}
-          {pcs.map((p) => <Confirm key={p.pc_id} p={p} onCard={onCard} />)}
-          {card.missing.map((m) => <Missing key={m.missing_id} m={m} onCard={onCard} />)}
-        </ul>
+    <section id={NEEDS_ANSWER_ID} data-testid="needs-answer-panel" className="scroll-mt-6 rounded-panel border border-hairline bg-white p-6 sm:p-8">
+      {!it ? <p className="text-lg text-body" data-testid="needs-answer-empty">No questions left. Your card is complete.</p> : (
+        <div key={it.id} data-testid={`${it.kind === "conflict" ? "conflict" : it.kind === "confirm" ? "please-confirm" : "missing"}-${it.id}`}>
+          <div className="flex items-center justify-between gap-3">
+            <p className="eyebrow text-quiet" data-testid="needs-answer-count">Question {at + 1} of {items.length}</p>
+            {items.length > 1 && <button type="button" onClick={() => setI((at + 1) % items.length)} data-testid="question-skip" className="text-sm text-body hover:text-ink">Skip</button>}
+          </div>
+          <p className="mt-3 break-words text-[22px] leading-snug text-ink" data-testid="question-text">{question(it)}</p>
+          <Body it={it} onCard={onCard} />
+        </div>
       )}
     </section>
   );
