@@ -1,4 +1,5 @@
 """Go Live part 1: consented customer list, one-at-a-time sales calls via Retell, outcomes, bookings (no double-booking)."""
+import os
 import csv
 import io
 import asyncio
@@ -400,6 +401,8 @@ async def add_me(user=Depends(get_current_user)):
     business, _, _ = await _gate(user)
     if not business.get("cell_phone_e164"):
         raise HTTPException(status_code=400, detail="Add your cell number in setup first")
+    if business["cell_phone_e164"] == normalize_phone(os.environ.get("RETELL_PHONE_NUMBER") or ""):
+        raise HTTPException(status_code=400, detail="This account's number is the calling line itself. Paste your own name and number below instead.")
     return await _add([_person(user["user_id"], business.get("owner_name") or user.get("name") or "Me", business["cell_phone_e164"],
                                "Owner test call", "me")])
 

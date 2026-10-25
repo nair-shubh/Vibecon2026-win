@@ -3,14 +3,15 @@ import { ArrowRight, PhoneCall, GraduationCap, ShieldCheck, Check } from "lucide
 import { Button } from "../components/ui/button";
 import { Logo } from "../components/Logo";
 import { useAuth, startLogin } from "../context/AuthContext";
+import { JudgeLogin } from "../components/onboarding/JudgeLogin";
 
 const HERO_IMG =
   "https://static.prod-images.emergentagent.com/jobs/4b118230-4626-4d3a-9b79-b0b851214267/images/4a5aa463b6bf19731c866c3ea9be97514b2cc5a77bdc2afe2923434b07c96c54.jpeg";
 
 const STEPS = [
-  { icon: PhoneCall, title: "Tell us about your shop", body: "Your website, price list and customer list. About 3 minutes.", tag: null },
-  { icon: GraduationCap, title: "Ava practices first", body: "She rehearses with pretend customers and has to pass a driving test.", tag: "Coming soon" },
-  { icon: ShieldCheck, title: "Then she goes live", body: "Only after passing does Ava call real customers and book jobs.", tag: "Coming soon" },
+  { icon: PhoneCall, title: "Tell us about your business", body: "Share your website, files and customers so Ava learns your facts." },
+  { icon: GraduationCap, title: "Ava practices first", body: "She practices with pretend customers until she passes a driving test." },
+  { icon: ShieldCheck, title: "Then she goes live", body: "She calls customers who agreed to be contacted and books them into your open times." },
 ];
 
 const PLANS = [
@@ -57,7 +58,6 @@ const HowItWorks = () => (
           <div key={s.title} data-testid={`how-step-${i + 1}`} className="lift rounded-2xl border border-slate-200 bg-slate-50/60 p-6 hover:shadow-md">
             <div className="flex items-center justify-between">
               <s.icon className="h-6 w-6 text-teal-700" />
-              {s.tag && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">{s.tag}</span>}
             </div>
             <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-slate-400">Step {i + 1}</p>
             <h3 className="mt-1 text-lg font-semibold text-slate-900">{s.title}</h3>
@@ -97,9 +97,12 @@ export default function Landing() {
       <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 md:px-8">
           <Logo />
-          <Button data-testid="header-login-button" variant="outline" onClick={onStart} className="rounded-full border-slate-300 font-semibold">
-            {user ? "Open setup" : "Sign in"}
-          </Button>
+          <div className="flex items-center gap-4">
+            {!user && <JudgeLogin />}
+            <Button data-testid="header-login-button" variant="outline" onClick={onStart} className="rounded-full border-slate-300 font-semibold">
+              {user ? "Open setup" : "Sign in"}
+            </Button>
+          </div>
         </div>
       </header>
       <Hero onStart={onStart} loggedIn={!!user} />

@@ -9,6 +9,7 @@ from core import db, get_current_user, now, now_iso, logger, test_hooks_allowed
 from catalog import DEFAULT_ASSISTANT_NAME
 from business import get_business
 from card_store import get_card, new_id
+import business_kind
 from call_questions import build_questions, opener, questions_text, card_summary, calls_summary
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
@@ -225,7 +226,7 @@ async def _latest(owner_id: str):
 @router.get("/calls/state", summary="Teaching call panel state: active/latest call, questions left and Retell config status")
 async def call_state(user=Depends(get_current_user)):
     business = await get_business(user)
-    left = len(build_questions(await get_card(user["user_id"], business["business_id"])))
+    left = len(build_questions(await business_kind.ensure(user["user_id"], business)))
     return {"configured": rc.configured(), "model": rc.model(), "remaining": left, "latest": public_call(await _latest(user["user_id"]))}
 
 
@@ -238,7 +239,7 @@ async def call_history(user=Depends(get_current_user)):
 @router.get("/calls/questions", summary="The current teaching-call question list (also used by 'Type it instead')")
 async def call_questions(user=Depends(get_current_user)):
     business = await get_business(user)
-    return {"questions": build_questions(await get_card(user["user_id"], business["business_id"]))}
+    return {"questions": build_questions(await business_kind.ensure(user["user_id"], business))}
 
 
 @router.post("/calls/start", summary="'Call me now': place the teaching call (one active call per owner)")
@@ -251,7 +252,7 @@ async def start_call(request: Request, user=Depends(get_current_user)):
         return public_call(active)
     simulated = hooks_on(request) and request.headers.get("X-Simulate-Retell") == "1"
     test_request = any(h.lower().startswith(("x-simulate", "x-test")) for h in request.headers.keys())
-    questions = build_questions(await get_card(user["user_id"], business["business_id"]))
+    questions = build_questions(await business_kind.ensure(user["user_id"], business))
     if not questions:
         raise HTTPException(status_code=409, detail=ALL_CAUGHT_UP)
     if not simulated and rc.configured():
@@ -278,7 +279,7 @@ class TypedIn(BaseModel):
 @router.post("/calls/typed", summary="'Type it instead': merge typed answers into the card (source: You)")
 async def typed_answers(body: TypedIn, user=Depends(get_current_user)):
     business = await get_business(user)
-    questions = build_questions(await get_card(user["user_id"], business["business_id"]))
+    questions = build_questions(await business_kind.ensure(user["user_id"], business))
     texts = {a.qid: a.text.strip() for a in body.answers if a.text.strip()}
     asked = [q for q in questions if q["qid"] in texts]
     if not asked:

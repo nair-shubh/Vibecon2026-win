@@ -4,7 +4,7 @@ import unicodedata
 from llm import claude
 
 SECTIONS = [("services", "Services"), ("prices", "Prices"), ("service_area", "Service area"), ("hours", "Hours"),
-            ("fees", "Fees"), ("warranty", "Warranty"), ("faqs", "FAQs"), ("tone", "Tone"), ("other", "Other facts")]
+            ("fees", "Fees"), ("warranty", "Warranty"), ("contact", "Contact"), ("faqs", "FAQs"), ("tone", "Tone"), ("other", "Other facts")]
 SECTION_IDS = [s for s, _ in SECTIONS]
 SOURCE_CAP = 12_000
 TOTAL_CAP = 90_000
@@ -24,8 +24,8 @@ Hard rules:
   services = what the business does; prices = prices of specific services or products; service_area = places served;
   hours = opening/working hours and availability; fees = visit / call-out / diagnostic fees, after-hours or emergency fees,
   cancellation or other fees; warranty = guarantees and warranties; faqs = questions and answers (label = question,
-  value = answer); tone = how the business describes its own style or values; other = other useful facts
-  (contact details, licensing, payment methods, booking rules, years in business).
+  value = answer); tone = how the business describes its own style or values; contact = phone, email, contact page, address;
+  other = other useful facts (licensing, payment methods, booking rules, years in business).
 - "label" is a short name (2-6 words), "value" is short (under 200 characters). Facts with the same section and label
   are treated as the same item, so give each distinct item its own specific label (e.g. the service or fee name), and use
   the same label for the same item across sources.

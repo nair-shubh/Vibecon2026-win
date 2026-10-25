@@ -119,6 +119,8 @@ async def run_study(run_id: str, user: dict, business: dict):
         await line("card", "Building your business card…", "running")
         ai = await extract_card(sources, business.get("business_name", ""))
         _, counts = await mutate_card(owner_id, business["business_id"], lambda c: merge(c, ai, run_id))
+        import business_kind
+        await business_kind.ensure(owner_id, business)
         await line("card", "Your business card is ready", "done")
         fields = {"status": "done", "model": ai["model"], "summary": {**summary, **counts, "dropped_ungrounded": ai["dropped"],
                                                                         "sources": len(sources)}}

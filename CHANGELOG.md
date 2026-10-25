@@ -1,5 +1,17 @@
 # Changelog
 
+## Judge login, landing copy, fixes 3b + 4 (2026-10)
+- Judge / demo login: email + password for the ONE demo owner (from DEMO_OWNER_EMAIL / DEMO_OWNER_PASSWORD), bcrypt
+  hash, 5 wrong tries → 15-minute lock. No open signup; Google sign-in unchanged.
+- Demo seed (startup, idempotent, resumes after restarts) runs the real flow on a public sample website: study → card
+  → confirm → 3 practice rounds → driving test, practicing more until a real pass. The account is not a test account.
+  "Add me" is blocked when the account's number is the calling line itself.
+- Landing "How it works": removed the "Coming soon" tags; one plain sentence per step.
+- Fix 3b: Claude classifies the business type from the card, and teaching calls skip standard questions and Missing items
+  that don't fit. Non-applicable Missing items are also dropped from the card.
+- Fix 4: new Contact section. Contact info said on a call (or typed) becomes a Contact fact; phone numbers said digit
+  by digit now pass the number check.
+
 ## Owner self-test, learning from real calls, Results (2026-10)
 - Owner self-test: the owner's "Add me" row is exempt from the 8am–9pm window and the 1-call-per-day rule, but only
   while its phone equals the signup cell (checked server-side). Cap: 10 calls a day, plus a "Call me again" button.

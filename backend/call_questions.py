@@ -1,4 +1,5 @@
 from card_store import fkey
+from business_kind import applies, topic_of
 
 MAX_QUESTIONS = 10
 SKIP_MISSING_SECTIONS = {"faqs", "tone", "other"}
@@ -27,11 +28,11 @@ def build_questions(card: dict) -> list:
         checks.append({"kind": "check_prices", "section": "prices", "label": "Main prices",
                        "text": f"Quick check on your main prices. I have {listed}. Is that right?"})
     area = [f for f in unverified if f["section"] == "service_area"][:4]
-    if area and "check_area" not in covered:
+    if area and "check_area" not in covered and applies(card, "service_area"):
         checks.append({"kind": "check_area", "section": "service_area", "label": "Service area",
                        "text": f"Quick check on where you work. I have {', '.join(f['value'] for f in area)}. Is that right?"})
     for kind, section, label, text in STANDARD:
-        if kind not in covered:
+        if kind not in covered and applies(card, topic_of(section, label)):
             fixed.append({"kind": kind, "section": section, "label": label, "text": text})
     room = MAX_QUESTIONS - len(fixed) - len(checks)
     open_q = []
@@ -44,7 +45,7 @@ def build_questions(card: dict) -> list:
         open_q.append({"kind": "confirm", "ref_id": p["pc_id"], "section": p["section"], "label": p["label"], "quote": p.get("quote") or "",
                        "text": f"I wasn't sure about {p['label'].lower()}.{heard} What should I tell customers?"})
     for m in card["missing"]:
-        if m["section"] not in SKIP_MISSING_SECTIONS:
+        if m["section"] not in SKIP_MISSING_SECTIONS and applies(card, topic_of(m["section"], m["label"], m["text"])):
             open_q.append({"kind": "missing", "ref_id": m["missing_id"], "section": m["section"], "label": m["label"],
                            "text": f"{m['text']}. What should I tell customers about {m['label'].lower()}?"})
     taken = {fkey(q["section"], q["label"]) for q in fixed}

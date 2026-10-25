@@ -22,7 +22,9 @@ Rules:
   value is the owner's meaning in plain words with digits (e.g. "Open 20 hours"). Use "unclear" only if the owner says
   they're unsure or contradicts themselves.
 - If an answer changes a fact already on the card, use exactly that fact's section and label so it replaces it.
-- Section ids: services, prices, service_area, hours, fees, warranty, faqs, tone, other.
+- Section ids: services, prices, service_area, hours, fees, warranty, contact, faqs, tone, other.
+- contact = how customers reach the business: phone, email, contact page, address. If the owner says where contact info is
+  ("email us at...", "use the contact page on our site"), that is answered: save it as a contact fact in their words.
 Output ONLY JSON: {"answers":[{"qid":"q1","status":"answered","heard":"","quote":"","facts":[{"section":"","label":"","value":"","evidence_quote":""}]}]}"""
 
 _HOURS_SIGNAL = re.compile(r"\d|\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|weekdays?|weekends?|daily|"
@@ -66,8 +68,32 @@ def _grounded(f: dict, owner_lines: list) -> bool:
     if len(q) < 4 or not value or not any(q in ln for ln in owner_lines):
         return False
     q_digits = spoken_digits(q.replace("noon", "12").replace("midnight", "12")).replace(",", "")
+    raw_value = value
     value = re.sub(r":00\b|(?<![\d,.])0(?=\d)", "", value)  # "08:00 am" is grounded by "eight"
-    return all(n.replace(",", "") in q_digits for n in re.findall(r"\d+(?:[.,]\d+)?", value))
+    if all(n.replace(",", "") in q_digits for n in re.findall(r"\d+(?:[.,]\d+)?", value)):
+        return True
+    vd = re.sub(r"\D", "", raw_value)  # phone numbers said digit by digit ("five five five, one two ...")
+    return len(vd) >= 7 and vd in _digit_seq(q)
+
+
+_DIGIT_WORDS = {"zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6",
+                "seven": "7", "eight": "8", "nine": "9"}
+
+
+def _digit_seq(text: str) -> str:
+    words = re.findall(r"[a-z]+|\d", text.lower())
+    if any(w in ("double", "triple") for w in words):
+        out, i = [], 0
+        while i < len(words):
+            n = {"double": 2, "triple": 3}.get(words[i])
+            if n and i + 1 < len(words) and (words[i + 1] in _DIGIT_WORDS or words[i + 1].isdigit()):
+                out += [words[i + 1]] * n
+                i += 2
+                continue
+            out.append(words[i])
+            i += 1
+        words = out
+    return "".join(_DIGIT_WORDS.get(w, w if w.isdigit() else "") for w in words)
 
 
 def _hours_from_quote(q: dict, a: dict, owner_lines: list) -> dict | None:
