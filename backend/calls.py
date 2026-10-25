@@ -10,6 +10,7 @@ from catalog import DEFAULT_ASSISTANT_NAME
 from business import get_business
 from card_store import get_card, new_id
 import business_kind
+import card_recheck
 from call_questions import build_questions, opener, questions_text, card_summary, calls_summary, biz_label
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
@@ -123,6 +124,14 @@ async def _copy_recording(call: dict, url: str) -> Optional[str]:
         return None
 
 
+async def _recheck(owner_id: str, call: dict):
+    """After a teaching call: re-check every open Please-confirm/Missing item against all of the owner's teaching calls."""
+    try:
+        await card_recheck.recheck(owner_id, call["business_id"])
+    except Exception as e:
+        logger.warning(f"Card re-check after {call['call_id']} failed: {type(e).__name__}: {e}")
+
+
 async def process_outcome(call: dict, data: dict):
     """Applies a finished Retell call (or injected outcome): no answer -> one retry; dropped -> one callback; else merge."""
     if call["call_id"] in _busy:
@@ -159,10 +168,13 @@ async def process_outcome(call: dict, data: dict):
             if remaining and reason != "agent_hangup" and call["kind"] != "callback":
                 fields.update(status="dropped", message=f"We got cut off. Calling you back for the last {len(remaining)} questions.")
                 await db.teaching_calls.update_one({"call_id": call["call_id"]}, {"$set": fields})
+                await _recheck(owner_id, call)
                 await place_call(owner_id, business, [{**q, "qid": f"q{i + 1}"} for i, q in enumerate(remaining)],
                                  "callback", call["session_id"], call["simulated"], call.get("test_request", True))
                 return
         await db.teaching_calls.update_one({"call_id": call["call_id"]}, {"$set": fields})
+        if fields.get("status") == "completed":
+            await _recheck(owner_id, call)
     except Exception as e:
         logger.exception(f"Processing teaching call {call['call_id']} failed")
         await db.teaching_calls.update_one({"call_id": call["call_id"]}, {"$set": {

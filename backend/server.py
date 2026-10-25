@@ -23,6 +23,7 @@ import nightly
 import demo_site
 import demo_seed
 import demo_reset
+import card_recheck
 
 app = FastAPI(
     title="Booked API (AI salesperson for service businesses)",
@@ -33,7 +34,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth, inbound, nightly, demo_site, demo_reset):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth, inbound, nightly, demo_site, demo_reset, card_recheck):
     app.include_router(module.router)
 
 
@@ -86,6 +87,7 @@ async def startup():
     _bg.add(asyncio.create_task(nightly.nightly_worker()))
     await demo_auth.ensure_demo_user()
     demo_seed.start_background()  # only ever seeds the app-hosted sample site (demo_site.py)
+    _bg.add(asyncio.create_task(card_recheck.backfill()))
     await db.payment_transactions.create_index("session_id", unique=True)
     await db.payment_transactions.create_index("owner_id")
     try:

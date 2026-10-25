@@ -47,6 +47,8 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
   - Fact check now judges by meaning: Claude classifies each off-card $ mention as ours, a total, or someone else's number. Totals are checked against card sums, and if Claude fails the rule falls back to strict. No keyword lists.
   - Final capped run: attempt 1 was cut off by a code reload, attempt 2 scored 8/10 with 100% on facts, disclosure and stop. Go Live is unlocked and the snapshot is saved.
   - Demo accounts see "Ava is still finishing her driving test..." on a locked Go Live.
+  - Card re-check (card_recheck.py): after every teaching call, and once as a startup backfill for real non-test, non-demo owners, Claude checks every open Please-confirm and Missing item against the owner's lines from all teaching calls. Answers are grounded to the exact quote, tagged "Call N" and use the latest answer. Matching existing facts close items; questions that don't fit the business are dropped; "You" facts are never overwritten; Go Live customer calls are never read. Only a real value change un-confirms the card.
+  - BLOCKED: the Universal Key hit "Daily spend limit reached", so the backfill hasn't run on the ValiqAI card yet. It retries on every backend start until it succeeds.
 
 
 ## Backlog

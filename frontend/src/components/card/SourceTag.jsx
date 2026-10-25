@@ -13,7 +13,7 @@ export const SourceTag = ({ fact, testId }) => {
   if (fact.source_type === "call")
     return (
       <span data-testid={testId} className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-        <PhoneCall className="h-3 w-3" /> Call
+        <PhoneCall className="h-3 w-3" /> {fact.call_no ? `Call ${fact.call_no}` : "Call"}
         {fact.updated_on_call && <span data-testid={`${testId}-updated`} className="font-normal" title={fact.previous_value ? `Was: ${fact.previous_value}` : undefined}>· Updated on call {fact.updated_on_call}</span>}
       </span>
     );
