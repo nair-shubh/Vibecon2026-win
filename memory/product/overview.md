@@ -35,7 +35,7 @@ An AI salesperson that learns a small trade business, practices in a simulator u
 
 ## Phases
 - **Phase 1** → Signup + onboarding (Step 1 of FLOW) → F-1..F-8. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
-- Phase 2 → AI studies website + files → F-9
+- Phase 2 → AI studies website + files → editable draft card (owner can edit now; no sample site/files; generic for any business, nothing hardcoded) → F-9. [requirement](phase2/requirement.md) · [journeys](phase2/journeys.md)
 - Phase 3 → Teaching call (Retell; publish right after) → F-10
 - Phase 4 → Rules → F-11
 - Phase 5 → Simulator (hero) → F-12
@@ -50,6 +50,7 @@ User said "go one by one": each phase starts only after the user approves.
 ## UI/UX Rules
 - Plain English, non-technical owner. One simple page per step.
 - Unfinished features labelled "Coming soon", never faked.
+- Works for ANY service business: no business-, trade-, owner- or city-specific values hardcoded in prompts or UI; use the owner's business name and assistant name from data. "Mike's Plumbing" is only the pitch example.
 - No real private data on screen; synthetic data only.
 - Every future call opens with the AI + recording disclosure line.
 

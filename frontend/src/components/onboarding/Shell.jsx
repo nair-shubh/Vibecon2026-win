@@ -47,7 +47,7 @@ export const AppHeader = ({ email, saveState, onLogout }) => (
     <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8">
       <Logo />
       <div className="flex items-center gap-3 md:gap-5">
-        <SaveIndicator state={saveState} />
+        {saveState && <SaveIndicator state={saveState} />}
         <span data-testid="header-user-email" className="hidden text-sm text-slate-500 md:inline">{email}</span>
         <Button data-testid="logout-button" variant="outline" size="sm" onClick={onLogout} className="rounded-full border-slate-300 font-semibold">
           Sign out

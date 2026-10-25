@@ -10,7 +10,7 @@ TOTAL_TIMEOUT_S = 8
 # Labelled reference rows sent with every batch so small uploads aren't judged without context.
 ANCHOR_EXAMPLES = {
     "real_customer_examples": [
-        {"name": "Sarah Lopez", "phone": "(408) 555-0101", "email": "sarah.lopez@example.com", "notes": "Water heater flush"},
+        {"name": "Sarah Lopez", "phone": "(408) 555-0101", "email": "sarah.lopez@example.com", "notes": "Repair job last spring"},
         {"name": "D. Whitfield", "phone": "4085550102", "email": "", "notes": ""},
         {"name": "Ray", "phone": "", "email": "ray.d@example.com", "notes": ""},
     ],
@@ -20,7 +20,7 @@ ANCHOR_EXAMPLES = {
     ],
 }
 
-TYPE_QUESTION = ("For row {r} in rows only: is this a past customer of a plumbing shop (a job was already done) "
+TYPE_QUESTION = ("For row {r} in rows only: is this a past customer of a service business (a job was already done) "
                  "or an open quote / lead (got an estimate or asked for one, has not booked yet)?")
 TYPE_CRITERIA = {"past_customer": "A job was already done for them", "open_quote": "Quoted or asked for an estimate, not booked yet"}
 JUNK_QUESTION = "For row {r} in rows only: is it a junk, test, fake, spam or placeholder entry rather than a real customer?"

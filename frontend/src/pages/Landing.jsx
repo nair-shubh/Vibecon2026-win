@@ -23,7 +23,7 @@ const Hero = ({ onStart, loggedIn }) => (
   <section className="mx-auto grid max-w-6xl gap-10 px-5 pb-16 pt-10 md:grid-cols-[1.1fr_0.9fr] md:px-8 md:pt-16 lg:gap-16">
     <div className="flex flex-col justify-center">
       <span className="rise rise-1 mb-5 inline-flex w-fit items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">
-        <span className="h-1.5 w-1.5 rounded-full bg-teal-600" /> Built for plumbers and small trade shops
+        <span className="h-1.5 w-1.5 rounded-full bg-teal-600" /> Built for small service businesses
       </span>
       <h1 className="rise rise-2 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
         An AI salesperson that calls back your customers and books the job.
@@ -40,10 +40,10 @@ const Hero = ({ onStart, loggedIn }) => (
     </div>
     <div className="rise rise-3 relative">
       <div className="absolute -left-4 -top-4 hidden h-full w-full rounded-3xl border-2 border-dashed border-teal-300/70 md:block" />
-      <img src={HERO_IMG} alt="A plumber checking his phone beside his van" className="relative aspect-[4/5] w-full rounded-3xl object-cover shadow-xl md:max-h-[560px]" />
+      <img src={HERO_IMG} alt="A business owner checking his phone beside his work van" className="relative aspect-[4/5] w-full rounded-3xl object-cover shadow-xl md:max-h-[560px]" />
       <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/40 bg-white/80 p-4 shadow-lg backdrop-blur-md">
         <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Ava, just now</p>
-        <p className="mt-1 text-sm font-medium text-slate-800">"Booked Sarah for Tuesday 9am, water heater flush."</p>
+        <p className="mt-1 text-sm font-medium text-slate-800">"Booked Sarah for Tuesday at 9am."</p>
       </div>
     </div>
   </section>

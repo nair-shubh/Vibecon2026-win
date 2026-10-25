@@ -1,5 +1,5 @@
 VOICES = [
-    {"id": "friendly_calm", "label": "Friendly and calm", "description": "Warm and reassuring. Great for worried homeowners.", "retell_voice_id": None},
+    {"id": "friendly_calm", "label": "Friendly and calm", "description": "Warm and reassuring. Great for worried callers.", "retell_voice_id": None},
     {"id": "upbeat_energetic", "label": "Upbeat and energetic", "description": "Bright and quick. Keeps calls moving.", "retell_voice_id": None},
     {"id": "professional_direct", "label": "Professional and direct", "description": "Clear and to the point. Gets to the booking fast.", "retell_voice_id": None},
     {"id": "warm_southern", "label": "Warm and southern", "description": "Relaxed and neighborly, like a local shop.", "retell_voice_id": None},

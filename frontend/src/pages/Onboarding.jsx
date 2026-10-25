@@ -11,7 +11,6 @@ import { StepFiles } from "../components/onboarding/StepFiles";
 import { StepCustomers } from "../components/onboarding/StepCustomers";
 import { StepVoice } from "../components/onboarding/StepVoice";
 import { StepPlan } from "../components/onboarding/StepPlan";
-import { StepDone } from "../components/onboarding/StepDone";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -59,21 +58,20 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const [state, setState] = useState(null);
   const [step, setStep] = useState(1);
-  const [showDone, setShowDone] = useState(false);
+  const [editing] = useState(() => new URLSearchParams(window.location.search).get("edit") === "1");
   const [saveState, setSaveState] = useState("idle");
 
   useEffect(() => {
     api.get("/onboarding").then(({ data }) => {
+      if (data.business.onboarding_completed_at && !editing) return navigate("/card", { replace: true });
       setState(data);
-      setStep(data.business.onboarding_step || 1);
-      setShowDone(!!data.business.onboarding_completed_at);
+      setStep(editing ? 1 : data.business.onboarding_step || 1);
     }).catch((e) => toast.error(errMsg(e, "We couldn't load your setup. Please refresh.")));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setBusiness = useCallback((business) => setState((s) => ({ ...s, business })), []);
   const goTo = useCallback((n) => {
     setStep(n);
-    setShowDone(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
     api.put("/business/progress", { step: n }).then(({ data }) => setBusiness(data)).catch(() => {});
   }, [setBusiness]);
@@ -87,16 +85,8 @@ export default function Onboarding() {
   }, [step, checking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const finish = async () => {
-    const { data } = await api.post("/onboarding/complete");
-    setBusiness(data);
-    setShowDone(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    for (let i = 0; i < 6 && data.welcome_email.status === "sending"; i++) {
-      await sleep(1500);
-      const { data: b } = await api.get("/business");
-      setBusiness(b);
-      if (b.welcome_email.status !== "sending") break;
-    }
+    await api.post("/onboarding/complete");
+    navigate("/card");
   };
 
   const onLogout = async () => {
@@ -117,7 +107,7 @@ export default function Onboarding() {
     <div data-testid="onboarding-page" className="min-h-screen bg-page">
       <AppHeader email={user?.email} saveState={saveState} onLogout={onLogout} />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 md:px-8 md:pt-10">
-        {showDone ? <StepDone state={state} onEdit={() => goTo(1)} /> : (
+        {(
           <>
             <Stepper step={step} furthest={b.furthest_step} completed={!!b.onboarding_completed_at} onGo={goTo} />
             <div className="mx-auto max-w-3xl">

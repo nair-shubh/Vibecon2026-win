@@ -7,10 +7,11 @@ from business import get_business, update_business
 from files_routes import public_file
 from contacts_routes import contacts_summary
 from emailer import send_email, welcome_email, EmailError
+from study import start_run
 
 router = APIRouter(prefix="/api", tags=["onboarding"])
 PHONE_ERROR = "Enter a valid phone number"
-WEBSITE_ERROR = "Enter a valid website, like mikesplumbing.com"
+WEBSITE_ERROR = "Enter a valid website, like yourbusiness.com"
 
 
 @router.get("/catalog", summary="Voice presets and plans (public)")
@@ -110,4 +111,6 @@ async def complete(background: BackgroundTasks, user=Depends(get_current_user)):
         fields["welcome_email"] = {**business["welcome_email"], "status": "sending"}
         background.add_task(_send_welcome, user["user_id"], user["email"], business["owner_name"],
                             business["business_name"], business["assistant_name"])
-    return await update_business(user["user_id"], fields)
+    updated = await update_business(user["user_id"], fields)
+    await start_run(user, updated)
+    return updated

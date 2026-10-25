@@ -78,14 +78,14 @@ def parse_contacts(text: str):
 
 
 SAMPLE_CSV = """name,phone,email,type,notes
-Sarah Lopez,(408) 555-0101,sarah.lopez@example.com,past_customer,Water heater flush last spring
-Dan Whitfield,(408) 555-0102,dan.w@example.com,,"Quoted $2,400 repipe, waiting on approval"
-Priya Raman,(408) 555-0103,priya.r@example.com,,Fixed slow shower drain in 2024
+Sarah Lopez,(408) 555-0101,sarah.lopez@example.com,past_customer,Finished a repair job last spring
+Dan Whitfield,(408) 555-0102,dan.w@example.com,,"Quoted $2,400 job, waiting on approval"
+Priya Raman,(408) 555-0103,priya.r@example.com,,Completed a job for them in 2024
 test test,555-555-5555,,,
-Tom Becker,(408) 555-0104,,open_quote,Wants estimate for tankless heater
-Gloria Chen,,gloria.chen@example.com,,Sent quote for garbage disposal install. No reply yet
+Tom Becker,(408) 555-0104,,open_quote,Wants an estimate for a new install
+Gloria Chen,,gloria.chen@example.com,,Sent a quote last week. No reply yet
 asdf,,asdf@asdf.com,,
-Marcus Hill,(408) 555-0106,marcus.hill@example.com,open_quote,Bathroom remodel rough-in quote
-Ellen Park,(408) 555-0107,ellen.park@example.com,past_customer,Annual sewer line check
-Ray Dominguez,(408) 555-0108,ray.d@example.com,,Replaced leaky outdoor spigot last fall
+Marcus Hill,(408) 555-0106,marcus.hill@example.com,open_quote,Quote for a larger project
+Ellen Park,(408) 555-0107,ellen.park@example.com,past_customer,Yearly maintenance visit
+Ray Dominguez,(408) 555-0108,ray.d@example.com,,Did a repair last fall
 """

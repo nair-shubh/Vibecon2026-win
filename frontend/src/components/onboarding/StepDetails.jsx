@@ -8,10 +8,10 @@ import { useDebouncedSave } from "../../lib/useDebouncedSave";
 import { StepCard, PrimaryButton } from "./Shell";
 
 const FIELDS = [
-  { key: "owner_name", label: "Your name", placeholder: "Mike Russo", autoComplete: "name" },
-  { key: "business_name", label: "Business name", placeholder: "Mike's Plumbing", autoComplete: "organization" },
+  { key: "owner_name", label: "Your name", placeholder: "Your full name", autoComplete: "name" },
+  { key: "business_name", label: "Business name", placeholder: "Your business name", autoComplete: "organization" },
   { key: "cell_phone", label: "Cell phone", placeholder: "(408) 555-0142", type: "tel", autoComplete: "tel", hint: "Only for your account. Customers won't see it." },
-  { key: "website", label: "Company website", placeholder: "mikesplumbing.com", autoComplete: "url", hint: "No need to type https://" },
+  { key: "website", label: "Company website", placeholder: "yourbusiness.com", autoComplete: "url", hint: "No need to type https://" },
 ];
 
 const validate = (f) => {

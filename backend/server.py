@@ -10,9 +10,11 @@ import onboarding_routes
 import files_routes
 import contacts_routes
 import payments_routes
+import study
+import card_routes
 
 app = FastAPI(
-    title="Booked API (Mike's AI Salesperson)",
+    title="Booked API (AI salesperson for service businesses)",
     version="phase-1",
     description="Phase 1: Google sign-in, onboarding, files, customer CSV, voice, plans and Stripe test payments.",
     openapi_url="/api/openapi.json",
@@ -20,7 +22,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes):
     app.include_router(module.router)
 
 
@@ -54,6 +56,11 @@ async def startup():
     await db.contact_imports.create_index([("owner_id", 1), ("created_at", -1)])
     await db.flagged_rows.create_index([("owner_id", 1), ("kept", 1), ("row_index", 1)])
     await db.flagged_rows.create_index("flag_id", unique=True)
+    await db.business_cards.create_index("owner_id", unique=True)
+    await db.study_runs.create_index("owner_id", unique=True, partialFilterExpression={"active": True}, name="one_active_run")
+    await db.study_runs.create_index([("owner_id", 1), ("started_at", -1)])
+    await db.study_sources.create_index([("run_id", 1), ("owner_id", 1)])
+    await study.fail_interrupted_runs()
     await db.payment_transactions.create_index("session_id", unique=True)
     await db.payment_transactions.create_index("owner_id")
     try:

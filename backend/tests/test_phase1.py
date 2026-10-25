@@ -60,7 +60,7 @@ def test_details_invalid_phone_and_website():
     assert r.status_code == 422
     fields = r.json()["detail"]["fields"]
     assert fields["cell_phone"] == "Enter a valid phone number"
-    assert fields["website"] == "Enter a valid website, like mikesplumbing.com"
+    assert fields["website"] == "Enter a valid website, like yourbusiness.com"
 
 
 def test_details_valid_normalizes_website_and_phone():

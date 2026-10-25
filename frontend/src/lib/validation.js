@@ -33,4 +33,4 @@ export const isValidWebsite = (raw) => {
 };
 
 export const PHONE_ERROR = "Enter a valid phone number";
-export const WEBSITE_ERROR = "Enter a valid website, like mikesplumbing.com";
+export const WEBSITE_ERROR = "Enter a valid website, like yourbusiness.com";

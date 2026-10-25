@@ -28,6 +28,10 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
 - Junk rows go to `flagged_rows`; Keep moves them to contacts. Failure path imports as-is with a banner; test hook header `X-Simulate-Jev-Failure: 1`.
 - Tested: 10/10 new pytest (backend/tests/test_phase1_jev_csv.py) + UI at 390px.
 
+## Implemented (2026-10, Phase 2: AI studies website + files -> editable draft card)
+- Background study run with persisted progress (one active per owner), SSRF-safe crawler (≤10 pages), TXT/DOCX/PDF/scanned PDF/image reading (Claude vision), Claude Opus 5.5 card extraction with server-side grounding check, Conflicts + Missing, owner edits tagged "You" that survive re-study, `/card` page.
+- Measured: plumbing site + 4 files 58s / 56s (re-study), salon site + 4 files 69s; 0 ungrounded facts on card.
+
 ## Backlog
 - P0 Phase 2: AI studies website + files -> draft business card (Claude via Universal key).
 - P1: Stripe webhook signature verification; remove seeded test tokens before go-live; dev reset endpoint.
