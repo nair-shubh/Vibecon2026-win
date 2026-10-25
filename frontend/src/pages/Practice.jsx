@@ -13,6 +13,7 @@ import { ReportCard } from "../components/practice/DrivingTest";
 import { useReveal } from "../components/practice/useReveal";
 import { OvernightButton, useNightly } from "../components/results/Overnight";
 import { useNextStep, NextButton } from "../components/app/nextStep";
+import { LockedStart, PersonaPreview, useOpenCount } from "../components/practice/Locked";
 
 const Btn = ({ primary, onClick, busy, testId, children }) => (
   <button type="button" onClick={onClick} disabled={busy} data-testid={testId} className={`btn btn-lg ${primary ? "btn-primary" : "btn-outline"}`}>
@@ -20,7 +21,8 @@ const Btn = ({ primary, onClick, busy, testId, children }) => (
   </button>
 );
 
-const Actions = ({ s, step, busy, start }) => {
+const Actions = ({ s, step, busy, start, open }) => {
+  if (!s.card_confirmed) return <LockedStart open={open} />;
   if (s.running) return <span className="inline-flex h-14 items-center gap-2 text-lg text-body" data-testid="practice-running"><Loader2 className="h-5 w-5 animate-spin" /> Practising…</span>;
   const retake = s.golive.enabled && s.can_test && <Btn onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Retake driving test</Btn>;
   if (step?.key === "practice" && s.next_round <= 3) return <Btn primary onClick={() => start("/practice/rounds")} busy={busy} testId="start-round-button">Start a practice round</Btn>;
@@ -51,6 +53,7 @@ export default function Practice() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!s?.running) return undefined; const t = setInterval(load, 1000); return () => clearInterval(t); }, [s?.running, load]);
   const shown = useReveal(s?.runs, ff);
+  const open = useOpenCount();
   const { step, refresh } = useNextStep(s ? { cardConfirmed: s.card_confirmed, roundsDone: s.next_round > 3 || s.can_test, passed: s.golive.enabled } : null);
   const start = async (path) => {
     setBusy(true);
@@ -65,8 +68,9 @@ export default function Practice() {
   return (
     <AppShell testId="practice-page">
       <Hero testId="practice-title" title={`${s.assistant_name} practices with pretend customers`} text="Chats built from your card. Nobody real is contacted.">
-        <Actions s={s} step={step} busy={busy} start={start} />
+        <Actions s={s} step={step} busy={busy} start={start} open={open} />
       </Hero>
+      {!s.card_confirmed && <PersonaPreview assistantName={s.assistant_name} />}
       {current && <LiveRound key={current.run_id} run={current} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />}
       {!s.running && <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />}
       {lastTest && <ReportCard run={lastTest} />}

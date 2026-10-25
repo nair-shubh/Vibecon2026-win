@@ -11,7 +11,7 @@ from business import get_business
 from card_store import get_card, new_id
 import business_kind
 import card_recheck
-from call_questions import build_questions, opener, questions_text, card_summary, calls_summary, biz_label
+from call_questions import build_questions, checkin_questions, CHECKIN_KINDS, opener, questions_text, card_summary, calls_summary, biz_label
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
 import retell_client as rc
@@ -54,7 +54,8 @@ async def _variables(business: dict, questions: list, callback: bool) -> dict:
     history = await history_of(business["owner_id"])
     topics = (history[-1].get("topics") or [])[:4] if history else None
     return {"owner_first_name": first, "assistant_name": assistant, "business_name": business["business_name"],
-            "opener": opener(assistant, biz_label(business), callback, topics, len(questions)),
+            "opener": opener(assistant, biz_label(business), callback, topics, len(questions),
+                             checkin=all(q["kind"] in CHECKIN_KINDS for q in questions)),
             "questions": questions_text(questions), "card_summary": card_summary(card), "previous_calls": calls_summary(history)}
 
 
@@ -264,9 +265,8 @@ async def start_call(request: Request, user=Depends(get_current_user)):
         return public_call(active)
     simulated = hooks_on(request) and request.headers.get("X-Simulate-Retell") == "1"
     test_request = any(h.lower().startswith(("x-simulate", "x-test")) for h in request.headers.keys())
-    questions = build_questions(await business_kind.ensure(user["user_id"], business))
-    if not questions:
-        raise HTTPException(status_code=409, detail=ALL_CAUGHT_UP)
+    card = await business_kind.ensure(user["user_id"], business)
+    questions = build_questions(card) or checkin_questions(card)
     if not simulated and rc.configured():
         reason = rc.real_call_block_reason(business.get("cell_phone_e164"), user, test_request)
         if reason:

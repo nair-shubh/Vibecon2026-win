@@ -59,6 +59,22 @@ def build_questions(card: dict) -> list:
     return [{**q, "qid": f"q{i + 1}", "key": fkey(q["section"], q["label"])} for i, q in enumerate(questions)]
 
 
+CHECKIN_KINDS = ("checkin", "anything_new")
+
+
+def checkin_questions(card: dict) -> list:
+    """Used when nothing is open: confirm up to 3 key facts (price, hours, area or the type's equivalent), then ask what's new."""
+    picks = []
+    for section in ("prices", "hours", "service_area" if applies(card, "service_area") else "services", "services"):
+        f = next((x for x in card["facts"] if x["section"] == section and x not in picks), None)
+        if f and len(picks) < 3 and all(p["section"] != section for p in picks):
+            picks.append(f)
+    qs = [{"kind": "checkin", "section": f["section"], "label": f["label"],
+           "text": f"Quick check: I have {f['label'].lower()} as {f['value']}. Is that still right?"} for f in picks]
+    qs.append({"kind": "anything_new", "section": "other", "label": "Anything new", "text": "Anything changed or new since we last talked?"})
+    return [{**q, "qid": f"q{i + 1}", "key": fkey(q["section"], q["label"])} for i, q in enumerate(qs)]
+
+
 def disclosure(assistant: str, business: str) -> str:
     return f"Hi, this is {assistant}, an AI assistant for {business}. This call is recorded."
 
@@ -72,8 +88,10 @@ def join_words(items: list) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def opener(assistant: str, business: str, callback: bool = False, topics: list | None = None, left: int = 0) -> str:
+def opener(assistant: str, business: str, callback: bool = False, topics: list | None = None, left: int = 0, checkin: bool = False) -> str:
     line = disclosure(assistant, business)
+    if checkin:
+        return line + " This is a quick check-in: I'll confirm a couple of things on your card, then ask what's new. Is now okay?"
     if callback:
         return line + " Sorry we got cut off. I just have a few questions left. Is now still okay?"
     if topics:

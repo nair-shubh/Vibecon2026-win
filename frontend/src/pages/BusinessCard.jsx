@@ -66,6 +66,7 @@ export default function BusinessCard() {
   }, [navigate]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { if (data && window.location.hash === "#questions") setTimeout(pulse, 100); }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
   useStudyPolling(run, load, setRun);
   const onCard = (card) => setData((d) => ({ ...d, card }));
   const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);

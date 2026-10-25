@@ -24,9 +24,8 @@ const useCallState = (onCallDone) => {
   return { state, setState, active, load };
 };
 
-const Status = ({ call, error, caughtUp }) => {
+const Status = ({ call, error }) => {
   if (error) return <p data-testid="call-error" className="flex items-center gap-2 text-sm font-medium text-red-600"><AlertTriangle className="h-4 w-4 shrink-0" /> {error}</p>;
-  if (caughtUp && !call?.active) return <p data-testid="call-all-caught-up" className="flex items-center gap-2 text-sm font-medium text-emerald-700"><CheckCircle2 className="h-4 w-4" /> All caught up. Nothing left to ask.</p>;
   if (!call) return null;
   if (call.active || call.status === "processing")
     return <p data-testid="call-status" className="flex items-center gap-2 text-sm font-semibold text-ink"><Loader2 className="h-4 w-4 animate-spin" /> Calling you now… <span className="font-normal text-body">{ACTIVE_LABEL[call.status] || ""}</span></p>;
@@ -65,15 +64,15 @@ export const TeachingCall = ({ assistantName, onCard, reloadCard }) => {
   return (
     <section data-testid="teaching-call-panel" className="rounded-panel border border-hairline bg-white p-6">
       <h2 className="text-xl font-medium tracking-[-0.01em] text-ink">Teaching call</h2>
-      <p className="mt-1 text-[15px] text-body">{assistantName} calls your cell and asks what's open. About 5 minutes.</p>
-      <button type="button" onClick={callMe} disabled={active || starting || (caughtUp && !active)} data-testid="call-me-now-button" className="btn btn-lg btn-outline mt-5 w-full">
+      <p className="mt-1 text-[15px] text-body" data-testid="call-purpose">{caughtUp ? `Nothing open. ${assistantName} does a quick check-in: confirms key facts, asks what's new.` : `${assistantName} calls your cell and asks what's open. About 5 minutes.`}</p>
+      <button type="button" onClick={callMe} disabled={active || starting} data-testid="call-me-now-button" className="btn btn-lg btn-outline mt-5 w-full">
         {active || starting ? <Loader2 className="h-4 w-4 animate-spin" /> : <PhoneCall className="h-4 w-4" />}
         {active ? "Calling you now…" : "Call me now"}
       </button>
       <button type="button" onClick={() => setTyping((t) => !t)} data-testid="type-it-instead-button" className="mt-3 inline-flex items-center gap-1.5 text-sm text-body hover:text-ink">
         <Keyboard className="h-3.5 w-3.5" /> Type it instead
       </button>
-      <div className="mt-4 empty:hidden"><Status call={call} error={error} caughtUp={caughtUp} /></div>
+      <div className="mt-4 empty:hidden"><Status call={call} error={error} /></div>
       {typing && <TypeItInstead onCard={onCard} onClose={() => { setTyping(false); reloadState(); }} />}
       {history[0] && <LatestCall call={history[0]} assistantName={assistantName} />}
       {history.length > 1 && <div className="mt-5"><CallHistory calls={history.slice(1)} /></div>}

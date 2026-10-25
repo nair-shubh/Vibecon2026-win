@@ -298,6 +298,25 @@ async def practice_state(user=Depends(get_current_user)):
     return _public(doc, business, card, ot)
 
 
+@router.get("/practice/preview", summary="Preview personas from the current card (cached per card version; not a round, never counted)")
+async def practice_preview(user=Depends(get_current_user)):
+    business = await get_business(user)
+    card = await get_card(user["user_id"], business["business_id"])
+    key = {"owner_id": user["user_id"], "card_version": card.get("version")}
+    hit = await db.practice_previews.find_one(key, {"_id": 0, "customers": 1})
+    if hit:
+        return {"customers": hit["customers"]}
+    try:
+        _, req, rest = await pa.generate_customers(card, business, 4, ["price_shopper", "closed_time", "off_card"])
+    except Exception as e:
+        logger.warning(f"Practice preview generation failed for {user['user_id']}: {type(e).__name__}: {e}")
+        return {"customers": []}
+    customers = [{"name": c["name"], "type_label": c.get("type_label") or "", "wants": c["wants"]} for c in req + rest]
+    await db.practice_previews.delete_many({"owner_id": user["user_id"]})
+    await db.practice_previews.insert_one({**key, "customers": customers, "created_at": now_iso()})
+    return {"customers": customers}
+
+
 async def _start(user: dict, kind: str, extra: bool = False) -> dict:
     business, card, doc = await _context(user)
     if not card.get("confirmed_at"):

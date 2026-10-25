@@ -175,7 +175,7 @@ def apply_answers(card: dict, questions: list, answers: dict, owner_lines: list,
                 facts.append(f)
             else:
                 stats["dropped_ungrounded"] += 1
-        is_check = q["kind"] in ("check_prices", "check_area")
+        is_check = q["kind"] in ("check_prices", "check_area", "checkin", "anything_new")
         if not facts and source_type == "call":
             hf = _hours_from_quote(q, a, owner_lines)
             if hf:
