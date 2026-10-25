@@ -15,6 +15,19 @@ const POLL_MS = 1500;
 const TOPIC = { service_area: "service_area", fees: "fees", hours: "hours", warranty: "warranty" };
 const TILE = { "Service area": "Area" };
 
+const StudiedPages = ({ run }) => {
+  const [open, setOpen] = useState(false);
+  const pages = run?.summary?.website?.pages || [];
+  if (!pages.length) return null;
+  return (
+    <span data-testid="studied-pages">
+      Studied {pages.length} page{pages.length === 1 ? "" : "s"} ·{" "}
+      <button type="button" onClick={() => setOpen((o) => !o)} data-testid="studied-pages-toggle" className="underline-offset-4 hover:text-ink hover:underline">{open ? "Hide details" : "Show details"}</button>
+      {open && <ul className="mt-2 space-y-0.5 font-mono text-xs" data-testid="studied-pages-list">{pages.map((u) => <li key={u} className="break-all">{u}</li>)}</ul>}
+    </span>
+  );
+};
+
 const useStudyPolling = (run, onFinished, setRun) => {
   useEffect(() => {
     if (!run?.active) return;
@@ -96,6 +109,7 @@ export default function BusinessCard() {
             aside={
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-body">
                 {card.studied_at && <span data-testid="card-studied-at">Studied {new Date(card.studied_at).toLocaleDateString()}</span>}
+                <StudiedPages run={run} />
                 <button type="button" onClick={study} disabled={starting} data-testid="study-button" className="inline-flex items-center gap-1.5 underline-offset-4 hover:text-ink hover:underline">
                   {starting && <Loader2 className="h-3.5 w-3.5 animate-spin" />} Study my business again
                 </button>
