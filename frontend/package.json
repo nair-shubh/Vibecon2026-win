@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "version": "0.2.0",
-  "buildId": "v2026.10.25-1743",
+  "buildId": "v2026.10.25-2052",
   "private": true,
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
@@ -40,6 +40,7 @@
     "date-fns": "^4.1.0",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
+    "lenis": "1.1.20",
     "lucide-react": "^0.507.0",
     "next-themes": "^0.4.6",
     "react": "^19.0.0",

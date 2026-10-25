@@ -6,6 +6,7 @@ import { Skeleton } from "../ui/skeleton";
 import { useWelcome, WelcomeCard } from "../onboarding/Welcome";
 import { useNextStep, stepsFor, NextButton } from "./nextStep";
 import { BUILD_ID } from "../../buildId";
+import { Mark } from "../Logo";
 
 const NAV = [["/card", "Card", IdCard], ["/practice", "Practice", MessagesSquare], ["/golive", "Go Live", PhoneCall], ["/results", "Results", BarChart3]];
 const STEP_TO = { Teach: "/card", Practice: "/practice", "Go Live": "/golive" };
@@ -21,7 +22,7 @@ const Item = ({ to, label, icon: Icon }) => (
 const Sidebar = ({ business, onLogout }) => (
   <aside data-testid="main-nav" className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r border-hairline bg-white px-3 py-5 sm:flex lg:w-60">
     <div className="px-2 pb-6 lg:px-3">
-      <a href="/" className="text-xl font-medium tracking-[-0.03em] text-ink" data-testid="brand-logo"><span className="lg:hidden">B</span><span className="hidden lg:inline">Booked</span></a>
+      <a href="/" className="inline-flex items-center gap-2 text-xl font-medium tracking-[-0.03em] text-ink" data-testid="brand-logo"><Mark className="h-6 w-6" /><span className="hidden lg:inline">Booked</span></a>
       <p className="mt-1 hidden truncate text-sm text-body lg:block" data-testid="sidebar-business-name">{business}</p>
     </div>
     <nav className="flex flex-1 flex-col gap-1">{NAV.map(([to, label, icon]) => <Item key={to} to={to} label={label} icon={icon} />)}</nav>

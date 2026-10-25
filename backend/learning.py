@@ -1,4 +1,5 @@
 """Learning from real Go Live calls: grade with the practice grader, propose cited lessons, one versioned playbook, results."""
+import re
 from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from core import db, get_current_user, now_iso, logger
@@ -233,12 +234,51 @@ async def demo_preview():
         if not runs:
             return {"available": False}
         out["practice"] = {
-            "test": {"booked": test["report"]["booked"], "total": test["report"]["total"], "passed": test["report"]["passed"]} if test else None,
+            "test": {k: test["report"][k] for k in ("booked", "total", "passed", "facts_correct", "disclosure_said", "stop_honoured")} if test else None,
             "booking_rate": round(100 * sum(x.get("booked", 0) for x in rounds) / convs) if convs else None,
             "mistakes": sum(len((c.get("grade") or {}).get("mistakes") or []) for x in runs for c in x["conversations"]),
             "lessons_kept": sum(1 for lsn in doc.get("lessons", []) if lsn.get("status") == "kept"),
         }
+        out["film"] = await _film(user, runs)
     return out
+
+
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]")
+
+
+def _short(text: str, cap: int = 140) -> str:
+    """Emoji-free excerpt cut at a sentence (or word) boundary."""
+    t = re.sub(r"\s+", " ", _EMOJI.sub("", text)).strip()
+    if len(t) <= cap:
+        return t
+    cut = max(t.rfind(p, 0, cap) for p in (". ", "? ", "! "))
+    return t[:cut + 1] if cut > 40 else t[:t.rfind(" ", 0, cap)] + "…"
+
+
+async def _film(user: dict, runs: list) -> dict:
+    """Demo-only excerpts for the landing animation: 5 card facts with source tags, one booked chat, one real caught mistake."""
+    biz = await get_business(user)
+    card = await get_card(user["user_id"], biz["business_id"])
+    pick, seen = [], set()
+    for f in sorted(card["facts"], key=lambda f: f["source_type"] == "website"):
+        if f["label"] not in seen and sum(p["section"] == f["section"] for p in pick) < (2 if f["section"] == "prices" else 1):
+            pick.append(f)
+            seen.add(f["label"])
+    pick = sorted(pick, key=lambda f: f["section"] != "prices")[:5]
+    facts = [{"label": f["label"], "value": f["value"][:60], "tag": "Call 1" if f["source_type"] == "call" else "You" if f["source_type"] == "owner" else "Website"} for f in pick]
+    convs = [c for r in runs for c in r["conversations"] if c.get("grade") and c["status"] == "done"]
+    booked = sorted((c for c in convs if c["grade"]["outcome"] == "booked" and 4 <= len(c["messages"])),
+                    key=lambda c: sum(len(m["text"]) for m in c["messages"][:6]))
+    booked = booked[0] if booked else None
+    mistake = next((m["text"] for c in convs for m in c["grade"].get("mistakes") or []), None)
+    chat = booked and {"customer": booked["customer"]["name"], "type": booked["customer"].get("type_label") or "",
+                       "messages": [{"role": m["role"], "text": _short(m["text"])} for m in booked["messages"][:6]],
+                       "steps": {k: s["pass"] for k, s in booked["grade"]["steps"].items()}}
+    return {"facts": facts, "fact_count": len(card["facts"]), "chat": chat, "mistake": mistake and mistake.removeprefix("Mistake caught:").strip()[:120],
+            "personas": list(dict.fromkeys(c["customer"].get("type_label") for c in convs[-12:] if c["customer"].get("type_label")))[:5],
+            "lessons": [{"text": _short(lsn["text"], 110), "at": lsn.get("kept_at") or lsn.get("decided_at") or lsn.get("created_at")}
+                        for lsn in (await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0, "lessons": 1}) or {}).get("lessons", [])
+                        if lsn.get("status") == "kept"][:6]}
 
 
 async def results_data(user: dict) -> dict:

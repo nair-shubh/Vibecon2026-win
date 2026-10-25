@@ -129,3 +129,56 @@ body {
         border-bottom-color: inherit;
     }
 }
+
+@layer components {
+    .dot-grid-light {
+        background-image: radial-gradient(rgba(17, 17, 18, 0.08) 1px, transparent 1px);
+        background-size: 16px 16px;
+    }
+    .lp-reveal {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 400ms ease-out, transform 400ms ease-out;
+    }
+    .lp-reveal.is-in {
+        opacity: 1;
+        transform: none;
+    }
+    .lp-loop {
+        animation: lp-loop 6s ease-out infinite both;
+    }
+    .lp-bar {
+        animation: lp-bar 6s ease-out infinite both;
+        transform-origin: left;
+    }
+    .lp-glow {
+        animation: lp-glow 18s ease-in-out infinite alternate;
+    }
+    .lp-dot {
+        animation: lp-dot 1s ease-in-out infinite;
+    }
+}
+
+@keyframes lp-loop {
+    0%, 8% { opacity: 0; transform: translateY(4px); }
+    16%, 86% { opacity: 1; transform: none; }
+    96%, 100% { opacity: 0; transform: none; }
+}
+@keyframes lp-bar {
+    0%, 10% { transform: scaleX(0); }
+    40%, 88% { transform: scaleX(1); }
+    100% { transform: scaleX(0); }
+}
+@keyframes lp-glow {
+    0% { transform: translate3d(-6%, 0, 0) scale(1); }
+    100% { transform: translate3d(6%, -4%, 0) scale(1.08); }
+}
+@keyframes lp-dot {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lp-reveal { opacity: 1; transform: none; transition: none; }
+    .lp-loop, .lp-bar, .lp-glow, .lp-dot { animation: none; opacity: 1; transform: none; }
+}
