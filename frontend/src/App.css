@@ -29,6 +29,15 @@
   background-repeat: repeat-x;
 }
 
+@keyframes pulseInk {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; background-color: #FFFFFF; }
+  30%, 70% { box-shadow: 0 0 0 1px #111112; background-color: #F1F4F4; }
+}
+
+.pulse-ink {
+  animation: pulseInk 1.4s ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .rise, .lift { animation: none; transition: none; }
+  .rise, .lift, .pulse-ink { animation: none; transition: none; }
 }

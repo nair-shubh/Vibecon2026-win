@@ -10,7 +10,7 @@ from core import db, get_current_user, logger, now_iso
 router = APIRouter(prefix="/api", tags=["card"])
 
 SYSTEM = """You check a business card's OPEN items against everything the OWNER said on earlier teaching calls.
-Use ONLY lines marked OWNER. Never guess or infer an answer.
+Answers must come ONLY from lines marked OWNER; the assistant's lines are just context for what was asked. Never guess or infer an answer.
 For each open item return one status:
 - "answered": the owner answered it on a call. Answers like "not yet", "no", "we don't do that", "contact me for that",
   "use the contact page" or a corrected value all count. If the owner changed the answer (later in the same call or on a later
@@ -28,9 +28,10 @@ async def teaching_calls(owner_id: str) -> list:
                                          {"_id": 0, "call_id": 1, "number": 1, "transcript_object": 1}).sort("number", 1).to_list(50)
     out = []
     for c in calls:
-        owner = [t for who, t in conversation(c.get("transcript_object")) if who == "OWNER"]
+        lines = conversation(c.get("transcript_object"))
+        owner = [t for who, t in lines if who == "OWNER"]
         if owner:
-            out.append({"call_id": c["call_id"], "number": c["number"], "owner": owner})
+            out.append({"call_id": c["call_id"], "number": c["number"], "owner": owner, "lines": lines})
     return out
 
 
@@ -45,7 +46,8 @@ def open_items(card: dict) -> list:
 def _prompt(card: dict, items: list, calls: list, business_type: str) -> str:
     facts = "\n".join(f"- {f['fact_id']} section={f['section']} label={f['label']}: {f['value']}" for f in card["facts"]) or "- (none)"
     its = "\n".join(f"{it['id']} section={it['section']} label={it['label']}: {it['text']}" for it in items)
-    convo = "\n\n".join(f"Call {c['number']}:\n" + "\n".join(f"OWNER: {t}" for t in c["owner"]) for c in calls)
+    convo = "\n\n".join(f"Call {c['number']}:\n" + "\n".join(f"{who}: {t}" for who, t in c.get("lines") or [("OWNER", t) for t in c["owner"]])
+                        for c in calls)
     return f"Business type: {business_type or 'unknown'}\n\nFacts on the card:\n{facts}\n\nOpen items:\n{its}\n\nTeaching calls:\n{convo}\n\nReturn the JSON now."
 
 
@@ -122,7 +124,7 @@ async def backfill():
     for uid in owners:
         user = await db.users.find_one({"user_id": uid}, {"_id": 0, "is_test": 1, "is_demo": 1})
         biz = await db.businesses.find_one({"owner_id": uid}, {"_id": 0, "business_id": 1, "is_demo": 1})
-        if not user or not biz or user.get("is_test") or user.get("is_demo") or biz.get("is_demo") or uid.startswith(("tscheck", "test")):
+        if user is None or biz is None or user.get("is_test") or user.get("is_demo") or biz.get("is_demo") or uid.startswith(("tscheck", "test")):
             continue
         try:
             await recheck(uid, biz["business_id"])

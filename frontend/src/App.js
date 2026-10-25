@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { Loader2 } from "lucide-react";
 import { Toaster } from "./components/ui/sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { NextStepProvider } from "./components/app/nextStep";
 import Landing from "./pages/Landing";
 import AuthCallback from "./pages/AuthCallback";
 import Onboarding from "./pages/Onboarding";
@@ -48,7 +49,9 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRouter />
+        <NextStepProvider>
+          <AppRouter />
+        </NextStepProvider>
         <Toaster position="top-center" richColors />
       </AuthProvider>
     </BrowserRouter>

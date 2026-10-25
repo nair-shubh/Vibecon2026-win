@@ -10,6 +10,7 @@ import { PeopleList, Bookings } from "../components/golive/PeopleList";
 import { PaymentSettings } from "../components/golive/Payments";
 import { IncomingPanel } from "../components/golive/IncomingPanel";
 import { ResetDemo } from "../components/golive/ResetDemo";
+import { useNextStep, NextButton, isCalling } from "../components/app/nextStep";
 
 const DEMO_LOCKED = "Ava is still finishing her driving test on this demo account - try Practice, or check back in a few minutes.";
 
@@ -19,7 +20,8 @@ export default function GoLive() {
   const [s, setS] = useState(null);
   const load = useCallback(() => api.get("/golive").then(({ data }) => setS(data)).catch((e) => toast.error(errMsg(e))), []);
   useEffect(() => { load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, [load]);
-  const act = (path) => api.post(path, { origin_url: window.location.origin }).then(load).catch((e) => toast.error(errMsg(e)));
+  const { step, refresh } = useNextStep(s ? { passed: !s.locked, calling: isCalling(s) } : null);
+  const act = (path) => api.post(path, { origin_url: window.location.origin }).then(() => { load(); refresh?.(); }).catch((e) => toast.error(errMsg(e)));
   if (!s) return <PageSkeleton testId="golive-loading" />;
   const agreed = s.people?.filter((p) => p.consent && !p.dnc).length || 0;
   const calling = s.running && !s.paused;
@@ -27,9 +29,9 @@ export default function GoLive() {
     <AppShell testId="golive-page">
       <PageHeader testId="golive-title" title="Go Live" sub={s.locked ? "Real calls to customers who agreed to hear from you." : `${s.assistant_name} calls people who agreed, one at a time, and books them into your open times.`}>
         {user?.is_demo && <ResetDemo onDone={load} />}
-        {!s.locked && !calling && (
-          <button type="button" onClick={() => act("/golive/start")} disabled={!agreed} data-testid="golive-start-button" className="btn btn-primary">{s.paused ? "Resume calling" : "Start calling"}</button>
-        )}
+        {step?.key === "start" ? (
+          <button type="button" onClick={() => act("/golive/start")} disabled={!agreed} data-testid="golive-start-button" className="btn btn-primary">Start calling</button>
+        ) : <NextButton step={step} />}
       </PageHeader>
       {s.locked ? (
         <Panel testId="golive-locked" className="max-w-2xl">
@@ -46,6 +48,9 @@ export default function GoLive() {
                 {calling ? "Calling now, 8am–9pm in each customer's time." : s.paused ? "Paused. No new calls will start." : `${agreed} agreed to be contacted. Calls run 8am–9pm their time.`}
               </p>
               {calling && <button type="button" onClick={() => act("/golive/pause")} data-testid="golive-pause-button" className="btn btn-outline mt-4"><Pause className="h-4 w-4" /> Pause all</button>}
+              {!calling && step?.key !== "start" && (
+                <button type="button" onClick={() => act("/golive/start")} disabled={!agreed} data-testid="golive-resume-button" className="btn btn-outline mt-4">{s.paused ? "Resume calling" : "Start calling"}</button>
+              )}
             </Panel>
           </div>
           <AddPeople onDone={load} assistantName={s.assistant_name} />

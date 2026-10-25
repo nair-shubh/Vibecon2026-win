@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { api, errMsg } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { AppHeader } from "../components/onboarding/Shell";
+import { useNextStep, NextButton } from "../components/app/nextStep";
 import { Stepper } from "../components/onboarding/Stepper";
 import { StepDetails } from "../components/onboarding/StepDetails";
 import { StepFiles } from "../components/onboarding/StepFiles";
@@ -55,6 +56,7 @@ const usePaymentReturn = (ready, setBusiness, goTo) => {
 
 export default function Onboarding() {
   const { user, logout } = useAuth();
+  const { step: nextStep } = useNextStep();
   const navigate = useNavigate();
   const [state, setState] = useState(null);
   const [step, setStep] = useState(1);
@@ -109,6 +111,15 @@ export default function Onboarding() {
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-6 md:px-8 md:pt-10">
         {(
           <>
+            {b.onboarding_completed_at && (
+              <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between" data-testid="settings-header">
+                <div>
+                  <h1 className="text-[28px] font-medium leading-tight tracking-[-0.02em] text-ink md:text-[32px]">Settings</h1>
+                  <p className="mt-1 text-[15px] text-body">Your business details, files, customers, voice and plan.</p>
+                </div>
+                <NextButton step={nextStep} />
+              </div>
+            )}
             <Stepper step={step} furthest={b.furthest_step} completed={!!b.onboarding_completed_at} onGo={goTo} />
             <div className="mx-auto max-w-3xl">
               {step === 1 && <StepDetails business={b} {...common} onNext={() => goTo(2)} />}

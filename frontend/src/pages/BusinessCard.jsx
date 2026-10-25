@@ -9,6 +9,7 @@ import { CardGroup, GROUPS } from "../components/card/CardSection";
 import { NeedsAnswer } from "../components/card/NeedsAnswer";
 import { TeachingCall } from "../components/card/TeachingCall";
 import { LooksRight } from "../components/card/Confirm";
+import { useNextStep, NextButton } from "../components/app/nextStep";
 
 const POLL_MS = 1500;
 const TOPIC = { service_area: "service_area", fees: "fees", hours: "hours", warranty: "warranty" };
@@ -72,6 +73,7 @@ export default function BusinessCard() {
     }
   };
   const onCard = (card) => setData((d) => ({ ...d, card }));
+  const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
 
   if (!data) return <PageSkeleton testId="card-loading" />;
   const { card, sections, business } = data;
@@ -80,7 +82,7 @@ export default function BusinessCard() {
       {run?.active ? <StudyingView run={run} assistantName={business.assistant_name} /> : (
         <>
           <PageHeader testId="card-title" title={business.business_name} sub={`Everything ${business.assistant_name} will tell customers. Fix what's wrong and answer what's open.`}>
-            <LooksRight card={card} onCard={onCard} />
+            {step?.key === "card" ? <LooksRight card={card} onCard={onCard} onDone={refresh} /> : <NextButton step={step} />}
           </PageHeader>
           <div className="-mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-body">
             {card.studied_at && <span data-testid="card-studied-at">Last studied {new Date(card.studied_at).toLocaleString()}</span>}

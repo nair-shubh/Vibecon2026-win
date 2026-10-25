@@ -49,6 +49,8 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
   - Demo accounts see "Ava is still finishing her driving test..." on a locked Go Live.
   - Card re-check (card_recheck.py): after every teaching call, and once as a startup backfill for real non-test, non-demo owners, Claude checks every open Please-confirm and Missing item against the owner's lines from all teaching calls. Answers are grounded to the exact quote, tagged "Call N" and use the latest answer. Matching existing facts close items; questions that don't fit the business are dropped; "You" facts are never overwritten; Go Live customer calls are never read. Only a real value change un-confirms the card.
   - BLOCKED: the Universal Key hit "Daily spend limit reached", so the backfill hasn't run on the ValiqAI card yet. It retries on every backend start until it succeeds.
+  - 2026-10-25 All Claude calls now go through llm.py using the Anthropic SDK with ANTHROPIC_API_KEY. Tiers come from models.list (strong: opus-5-5, then sonnet-5-5; fast: haiku-5-5, then sonnet-5-5), can be overridden with CLAUDE_STRONG_MODELS / CLAUDE_FAST_MODELS, and fall back to the next tier on error. EMERGENT_LLM_KEY is used only when ANTHROPIC_API_KEY is missing or empty. Jev and file storage still use the Universal Key.
+  - Backfill fixed (users with no is_test/is_demo fields were wrongly skipped) and run. ValiqAI: Please confirm is now empty, and Missing shows Payment methods, FAQs and Tone.
 
 
 ## Backlog
@@ -61,4 +63,5 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
   - App shell: sidebar / icon rail / bottom bar plus a Teach-Practice-Go Live progress bar. Card, Practice, Go Live and Results redesigned.
   - GET /api/public/demo-preview: demo account only, read-only. Shows practice numbers until real calls exist.
   - Shared chart uses P/X/T/R short ticks (max 8) with full names in the tooltip.
+  - One shared next-step helper (components/app/nextStep.jsx) drives the top-right primary on Card, Practice, Go Live, Results and Settings, plus the progress bar: Finish your card → Run practice / Take driving test → Start calling → View results. "Looks right - start practice" is always solid and clickable; with open items it scrolls to and pulses Needs your answer.
 

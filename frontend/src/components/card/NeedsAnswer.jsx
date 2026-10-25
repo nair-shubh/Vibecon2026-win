@@ -87,7 +87,7 @@ export const NeedsAnswer = ({ card, onCard }) => {
   const pcs = card.please_confirm || [];
   const n = pcs.length + card.conflicts.length + card.missing.length;
   return (
-    <section data-testid="needs-answer-panel" className="rounded-panel border border-hairline bg-white p-5">
+    <section id="needs-answer" data-testid="needs-answer-panel" className="scroll-mt-6 rounded-panel border border-hairline bg-white p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-lg font-medium tracking-[-0.01em] text-ink">Needs your answer</h2>
         <span className="eyebrow text-quiet" data-testid="needs-answer-count">{n}</span>

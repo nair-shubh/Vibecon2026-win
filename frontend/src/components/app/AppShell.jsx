@@ -1,24 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { IdCard, MessagesSquare, PhoneCall, BarChart3, Settings2, LogOut, Check, Lock } from "lucide-react";
-import { api } from "../../lib/api";
+import { useNextStep, stepsFor } from "./nextStep";
 import { useAuth } from "../../context/AuthContext";
 import { Skeleton } from "../ui/skeleton";
 import { useWelcome, WelcomeCard } from "../onboarding/Welcome";
 
 const NAV = [["/card", "Card", IdCard], ["/practice", "Practice", MessagesSquare], ["/golive", "Go Live", PhoneCall], ["/results", "Results", BarChart3]];
-
-const useProgress = () => {
-  const [p, setP] = useState(null);
-  useEffect(() => {
-    Promise.all([api.get("/card").catch(() => null), api.get("/golive").catch(() => null)]).then(([c, g]) => {
-      const teach = !!c?.data?.card?.confirmed_at;
-      const practice = !!g && !g.data.locked;
-      setP({ business: c?.data?.business?.business_name || "", steps: [["Teach", teach ? "done" : "current"], ["Practice", practice ? "done" : teach ? "current" : "locked"], ["Go Live", practice ? "current" : "locked"]] });
-    });
-  }, []);
-  return p;
-};
 
 const Item = ({ to, label, icon: Icon }) => (
   <NavLink to={to} data-testid={`nav-${label.toLowerCase().replace(" ", "-")}`}
@@ -71,16 +59,16 @@ const Progress = ({ steps }) => (
 export const AppShell = ({ testId, children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const p = useProgress();
+  const { state } = useNextStep();
   const w = useWelcome();
   return (
     <div data-testid={testId} className="min-h-screen bg-white">
-      <Sidebar business={p?.business} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
+      <Sidebar business={state?.business} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
       <BottomBar />
       <div className="pb-20 sm:pb-0 sm:pl-[72px] lg:pl-60">
         <div className="border-b border-hairline">
           <div className="mx-auto flex h-14 max-w-container items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            {p ? <Progress steps={p.steps} /> : <Skeleton className="h-5 w-64" />}
+            {state ? <Progress steps={stepsFor(state)} /> : <Skeleton className="h-5 w-64" />}
             {user?.is_demo && !w.open && <button type="button" onClick={w.reopen} data-testid="welcome-reopen-link" className="text-sm text-body hover:text-ink">Welcome</button>}
           </div>
         </div>

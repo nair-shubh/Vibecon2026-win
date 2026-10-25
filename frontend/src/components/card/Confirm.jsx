@@ -4,22 +4,33 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api, errMsg } from "../../lib/api";
 
-export const LooksRight = ({ card, onCard }) => {
+export const NEEDS_ANSWER_ID = "needs-answer";
+
+const pulse = () => {
+  const el = document.getElementById(NEEDS_ANSWER_ID);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.remove("pulse-ink");
+  void el.offsetWidth; // restart the animation on repeat clicks
+  el.classList.add("pulse-ink");
+};
+
+export const LooksRight = ({ card, onCard, onDone }) => {
   const [busy, setBusy] = useState(false);
+  const [hint, setHint] = useState(false);
   const navigate = useNavigate();
   const open = card.conflicts.length + card.please_confirm.length;
-  if (card.confirmed_at)
-    return (
-      <div className="flex flex-col items-stretch gap-1 sm:items-end">
-        <button type="button" onClick={() => navigate("/practice")} data-testid="go-to-practice-button" className="btn btn-primary">Start practice</button>
-        <span data-testid="card-confirmed" className="text-xs text-body">Confirmed {new Date(card.confirmed_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</span>
-      </div>
-    );
-  const confirm = async () => {
+  const click = async () => {
+    if (open) {
+      setHint(true);
+      pulse();
+      return;
+    }
     setBusy(true);
     try {
       const { data } = await api.post("/card/confirm");
       onCard(data.card);
+      onDone?.();
       navigate("/practice");
     } catch (e) {
       toast.error(errMsg(e));
@@ -29,10 +40,10 @@ export const LooksRight = ({ card, onCard }) => {
   };
   return (
     <div className="flex flex-col items-stretch gap-1 sm:items-end">
-      <button type="button" onClick={confirm} disabled={!!open || busy} data-testid="looks-right-button" className="btn btn-primary">
+      <button type="button" onClick={click} disabled={busy} data-testid="looks-right-button" className="btn btn-primary">
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} Looks right - start practice
       </button>
-      {open > 0 && <span data-testid="looks-right-blocked" className="text-xs text-body">Resolve {open} items first</span>}
+      {open > 0 && hint && <span data-testid="looks-right-blocked" className="text-sm text-ink">Answer {open} item{open === 1 ? "" : "s"} to continue</span>}
     </div>
   );
 };

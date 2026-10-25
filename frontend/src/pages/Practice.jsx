@@ -11,6 +11,7 @@ import { BookingChart } from "../components/practice/BookingChart";
 import { ReportCard } from "../components/practice/DrivingTest";
 import { useReveal } from "../components/practice/useReveal";
 import { OvernightButton, useNightly } from "../components/results/Overnight";
+import { useNextStep, NextButton } from "../components/app/nextStep";
 
 const Btn = ({ primary, onClick, busy, testId, children, disabled }) => (
   <button type="button" onClick={onClick} disabled={busy || disabled} data-testid={testId} className={`btn ${primary ? "btn-primary" : "btn-outline"}`}>
@@ -18,22 +19,13 @@ const Btn = ({ primary, onClick, busy, testId, children, disabled }) => (
   </button>
 );
 
-const Actions = ({ s, busy, start, navigate }) => {
-  if (!s.card_confirmed) return <Btn primary onClick={() => navigate("/card")} testId="confirm-card-first-link">Confirm your card</Btn>;
+const Actions = ({ s, step, busy, start }) => {
   if (s.running) return <span className="inline-flex h-12 items-center gap-2 text-sm text-body" data-testid="practice-running"><Loader2 className="h-4 w-4 animate-spin" /> Practising…</span>;
-  const goLive = () => api.post("/practice/go-live").then(() => navigate("/golive")).catch((e) => toast.error(errMsg(e)));
-  const round = s.next_round <= 3 && <Btn primary={!s.can_test} onClick={() => start("/practice/rounds")} busy={busy} testId="start-round-button">Run next round</Btn>;
-  if (s.practice_more) return <Btn primary onClick={() => start("/practice/focus")} busy={busy} testId="practice-more-button">Practice more</Btn>;
-  if (s.golive.enabled)
-    return <>{s.can_test && <Btn onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Retake driving test</Btn>}<Btn primary onClick={goLive} testId="go-live-button">Go Live</Btn></>;
-  if (s.can_test) return <>{round}<Btn primary onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Take driving test</Btn></>;
-  if (round) return round;
-  return (
-    <div className="flex flex-col items-stretch gap-1 sm:items-end">
-      <Btn primary onClick={goLive} disabled={!s.golive.enabled} testId="go-live-button">Go Live</Btn>
-      {!s.golive.enabled && <p data-testid="go-live-locked" className="text-xs text-body">{s.golive.message}</p>}
-    </div>
-  );
+  const retake = s.golive.enabled && s.can_test && <Btn onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Retake driving test</Btn>;
+  if (step?.key === "practice" && s.next_round <= 3) return <Btn primary onClick={() => start("/practice/rounds")} busy={busy} testId="start-round-button">Run practice</Btn>;
+  if (step?.key === "test" && s.practice_more && !s.can_test) return <Btn primary onClick={() => start("/practice/focus")} busy={busy} testId="practice-more-button">Practice more</Btn>;
+  if (step?.key === "test" && s.can_test) return <Btn primary onClick={() => start("/practice/test")} busy={busy} testId="start-driving-test-button">Take driving test</Btn>;
+  return <>{retake}<NextButton step={step} /></>;
 };
 
 const Big = ({ label, value, testId }) => (
@@ -65,9 +57,10 @@ export default function Practice() {
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!s?.running) return undefined; const t = setInterval(load, 1000); return () => clearInterval(t); }, [s?.running, load]);
   const shown = useReveal(s?.runs, ff);
+  const { step, refresh } = useNextStep(s ? { cardConfirmed: s.card_confirmed, roundsDone: s.next_round > 3 || s.can_test, passed: s.golive.enabled } : null);
   const start = async (path) => {
     setBusy(true);
-    try { await api.post(path); await load(); } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
+    try { await api.post(path); await load(); refresh?.(); } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
   };
   if (!s) return <PageSkeleton testId="practice-loading" />;
   const runs = [...s.runs].reverse();
@@ -81,7 +74,7 @@ export default function Practice() {
   return (
     <AppShell testId="practice-page">
       <PageHeader testId="practice-title" title="Practice" sub={`${s.assistant_name} chats with pretend customers for ${s.business_name}, using only your card. Nobody real is contacted.`}>
-        <Actions s={s} busy={busy} start={start} navigate={navigate} />
+        <Actions s={s} step={step} busy={busy} start={start} />
       </PageHeader>
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <Big label="Booking rate this round" value={rate} testId="practice-rate" />

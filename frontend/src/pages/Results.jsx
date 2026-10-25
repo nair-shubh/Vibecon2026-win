@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api, errMsg } from "../lib/api";
 import { AppShell, PageHeader, PageSkeleton, Panel } from "../components/app/AppShell";
@@ -7,6 +6,7 @@ import { RateChart } from "../components/results/RateChart";
 import { Learned } from "../components/results/Learned";
 import { RecentCalls } from "../components/results/RecentCalls";
 import { OvernightCard } from "../components/results/Overnight";
+import { useNextStep, NextButton } from "../components/app/nextStep";
 
 const usd = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -19,16 +19,16 @@ const Kpi = ({ label, value, sub, testId }) => (
 );
 
 export default function Results() {
-  const navigate = useNavigate();
   const [r, setR] = useState(null);
   const load = useCallback(() => api.get("/results").then(({ data }) => setR(data)).catch((e) => toast.error(errMsg(e))), []);
   useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, [load]);
+  const { step } = useNextStep(r?.stats.calls ? { calling: true } : null);
   if (!r) return <PageSkeleton testId="results-loading" />;
   const s = r.stats;
   return (
     <AppShell testId="results-page">
       <PageHeader testId="results-title" title="Results" sub={`What ${r.assistant_name}'s real calls have done for ${r.business_name}.`}>
-        <button type="button" onClick={() => navigate("/golive")} data-testid="results-golive-button" className="btn btn-primary">Go Live</button>
+        {step && step.key !== "results" && <NextButton step={step} />}
       </PageHeader>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-hairline bg-hairline sm:grid-cols-3 lg:grid-cols-5" data-testid="results-kpis">
         <Kpi label="Calls" value={s.calls} sub={s.calls ? `${s.answered} answered` : "No real calls yet"} testId="stat-calls" />
