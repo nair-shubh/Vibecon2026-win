@@ -15,6 +15,8 @@ from call_questions import build_questions, checkin_questions, CHECKIN_KINDS, op
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
 import retell_client as rc
+import phonenumbers
+from validation import format_phone
 
 router = APIRouter(prefix="/api", tags=["teaching call"])
 PLACE_ERROR = "We couldn't place the call. Try again or type it instead."
@@ -26,6 +28,8 @@ STALE_AFTER = timedelta(minutes=15)
 RECORDING_WAIT = timedelta(seconds=90)
 POLL_S = 3
 NO_ANSWER_REASONS = {"dial_no_answer", "dial_busy", "dial_failed", "voicemail_reached", "no_answer"}
+NOT_REACHED = {"user_declined": "Your phone declined the call", "network_blocked": "Your carrier blocked the call (it may be flagged as spam)",
+               "dial_busy": "Your line was busy", "voicemail_reached": "It went to voicemail"}
 DIAL_ERROR_REASONS = {"invalid_destination", "telephony_provider_permission_denied", "telephony_provider_unavailable",
                       "sip_routing_error", "marked_as_spam", "user_declined_by_policy"}
 _busy: set = set()
@@ -92,6 +96,7 @@ async def place_call(owner_id: str, business: dict, questions: list, kind: str, 
     call = {"call_id": new_id("call"), "owner_id": owner_id, "business_id": business["business_id"], "session_id": session_id,
             "kind": kind, "status": "dialing", "active": True, "simulated": simulated, "questions": questions, "test_request": test_request,
             "to_number": business.get("cell_phone_e164"), "model": rc.model(), "retell_call_id": None,
+            "card_version": (await get_card(owner_id, business["business_id"])).get("version"),
             "message": None, "retry_pending": False, "retry_at": None, "created_at": now_iso(), "ended_at": None}
     variables = await _variables(business, questions, kind == "callback")
     call.update(opener=variables["opener"], context={k: variables[k] for k in ("card_summary", "previous_calls")})
@@ -157,7 +162,7 @@ async def process_outcome(call: dict, data: dict):
                 fields = {**base, "status": "unreachable", "message": UNREACHABLE}
             else:
                 retry_at = (now() + RETRY_AFTER).isoformat()
-                fields = {**base, "status": "no_answer", "message": "No answer", "retry_pending": True, "retry_at": retry_at}
+                fields = {**base, "status": "no_answer", "message": NOT_REACHED.get(reason, "No answer"), "retry_pending": True, "retry_at": retry_at}
         else:
             await db.teaching_calls.update_one({"call_id": call["call_id"]}, {"$set": {"status": "processing"}})
             path = await _copy_recording(call, data.get("recording_url"))
@@ -240,7 +245,38 @@ async def _latest(owner_id: str):
 async def call_state(user=Depends(get_current_user)):
     business = await get_business(user)
     left = len(build_questions(await business_kind.ensure(user["user_id"], business)))
-    return {"configured": rc.configured(), "model": rc.model(), "remaining": left, "latest": public_call(await _latest(user["user_id"]))}
+    cell = business.get("cell_phone_e164")
+    return {"configured": rc.configured(), "model": rc.model(), "remaining": left, "latest": public_call(await _latest(user["user_id"])),
+            "dial_number": cell, "dial_label": format_phone(cell) if cell else None}
+
+
+class CellIn(BaseModel):
+    cell_phone: str = Field(max_length=40)
+
+
+def valid_cell(raw: str):
+    """E.164 via phonenumbers (US default for 10-digit input); None if not a valid number."""
+    try:
+        n = phonenumbers.parse(raw.strip(), None if raw.strip().startswith("+") else "US")
+    except phonenumbers.NumberParseException:
+        return None
+    return phonenumbers.format_number(n, phonenumbers.PhoneNumberFormat.E164) if phonenumbers.is_valid_number(n) else None
+
+
+@router.post("/calls/number", summary="Change the cell the teaching call dials (also the signup cell + the owner's own Go Live row)")
+async def set_cell(body: CellIn, user=Depends(get_current_user)):
+    e164 = valid_cell(body.cell_phone)
+    if not e164:
+        raise HTTPException(status_code=422, detail="Enter a valid phone number")
+    business = await get_business(user)
+    old = business.get("cell_phone_e164")
+    await db.businesses.update_one({"owner_id": user["user_id"]}, {"$set": {"cell_phone": format_phone(e164), "cell_phone_e164": e164, "updated_at": now_iso()}})
+    if old and old != e164:
+        try:
+            await db.golive_people.update_many({"owner_id": user["user_id"], "source": "me", "phone_e164": old}, {"$set": {"phone_e164": e164}})
+        except DuplicateKeyError:
+            logger.info(f"Owner row for {user['user_id']} not moved: new cell already in their list")
+    return {"dial_number": e164, "dial_label": format_phone(e164)}
 
 
 @router.get("/calls/history", summary="Every teaching call for this owner, newest first (date, recording, transcript, facts learned)")

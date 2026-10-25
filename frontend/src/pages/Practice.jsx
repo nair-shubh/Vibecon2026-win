@@ -52,7 +52,8 @@ export default function Practice() {
   }), [navigate]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!s?.running) return undefined; const t = setInterval(load, 1000); return () => clearInterval(t); }, [s?.running, load]);
-  const shown = useReveal(s?.runs, ff);
+  const [speed, setSpeed] = useState("1x");
+  const shown = useReveal(s?.runs, ff, speed === "2x" ? 500 : speed === "ff" ? 150 : 1000);
   const open = useOpenCount();
   const { step, refresh } = useNextStep(s ? { cardConfirmed: s.card_confirmed, roundsDone: s.next_round > 3 || s.can_test, passed: s.golive.enabled } : null);
   const start = async (path) => {
@@ -64,20 +65,26 @@ export default function Practice() {
   const current = runs[0];
   const lastTest = runs.find((r) => r.kind === "test" && r.status === "done");
   const ffw = (id) => setFf((p) => ({ ...p, [id]: true }));
+  const onSpeed = (k, id) => { setSpeed(k); if (k === "skip") ffw(id); };
   const rv = (r) => <RunView key={r.run_id} run={r} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />;
   return (
     <AppShell testId="practice-page">
       <Hero testId="practice-title" title={`${s.assistant_name} practices with pretend customers`} text="Chats built from your card. Nobody real is contacted.">
         <Actions s={s} step={step} busy={busy} start={start} open={open} />
       </Hero>
+      {s.using && <p className="-mt-2 text-sm text-body" data-testid="ava-using-line">{s.assistant_name} is using: card v{s.using.card_version}, playbook v{s.using.playbook_version} ({s.using.kept} lesson{s.using.kept === 1 ? "" : "s"} kept)</p>}
       {!s.card_confirmed && <PersonaPreview assistantName={s.assistant_name} />}
-      {current && <LiveRound key={current.run_id} run={current} shown={shown} assistantName={s.assistant_name} onFastForward={ffw} />}
-      {!s.running && <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />}
-      {lastTest && <ReportCard run={lastTest} />}
-      <BookingChart chart={s.chart} />
-      {runs.length > 1 && <Fold title="Earlier rounds" count={runs.length - 1} testId="earlier-rounds-toggle"><div className="space-y-6">{runs.slice(1).map(rv)}</div></Fold>}
-      <Fold title="Open times" testId="practice-open-times"><OpenTimes ot={s.open_times} /></Fold>
-      <Fold title="Overnight practice" testId="practice-more-details"><Overnight /></Fold>
+      {current && <LiveRound key={current.run_id} run={current} shown={shown} assistantName={s.assistant_name} speed={speed} onSpeed={onSpeed} />}
+      {!s.running && (
+        <>
+          <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />
+          {lastTest && <ReportCard run={lastTest} />}
+          <BookingChart chart={s.chart} />
+          {runs.length > 1 && <Fold title="Earlier rounds" count={runs.length - 1} testId="earlier-rounds-toggle"><div className="space-y-6">{runs.slice(1).map(rv)}</div></Fold>}
+          <Fold title="Open times" testId="practice-open-times"><OpenTimes ot={s.open_times} /></Fold>
+          <Fold title="Overnight practice" testId="practice-more-details"><Overnight /></Fold>
+        </>
+      )}
     </AppShell>
   );
 }

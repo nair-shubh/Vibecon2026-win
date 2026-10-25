@@ -23,6 +23,17 @@ def version(doc: dict) -> int:
     return len(doc.get("playbook_versions") or [])
 
 
+def stamp(doc: dict, card: dict) -> dict:
+    """What a chat/call was built from: card version, playbook version, kept lesson ids."""
+    return {"card_version": card.get("version"), "playbook_version": version(doc),
+            "lesson_ids": [lsn["lesson_id"] for lsn in doc.get("lessons") or [] if lsn["status"] == "kept"]}
+
+
+def using(doc: dict, card: dict) -> dict:
+    s = stamp(doc, card)
+    return {"card_version": s["card_version"], "playbook_version": s["playbook_version"], "kept": len(s["lesson_ids"])}
+
+
 async def _bump(owner_id: str, change: str) -> int:
     doc = await db.practice.find_one({"owner_id": owner_id}, {"_id": 0, "lessons": 1, "playbook_versions": 1})
     v = version(doc) + 1

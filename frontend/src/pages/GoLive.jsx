@@ -76,6 +76,7 @@ export default function GoLive() {
         </Panel>
       ) : (
         <>
+          {s.using && <p className="text-sm text-body" data-testid="ava-using-line">{s.assistant_name} is using: card v{s.using.card_version}, playbook v{s.using.playbook_version} ({s.using.kept} lesson{s.using.kept === 1 ? "" : "s"} kept)</p>}
           {live && <LiveCall p={live} />}
           <p className="text-sm text-body" data-testid="golive-run-state">
             {calling ? "Calling now, 8am–9pm in each customer's time." : s.paused ? "Paused. No new calls will start." : `${agreed} agreed to be contacted. Calls run 8am–9pm their time.`}

@@ -304,7 +304,7 @@ async def events(request: Request):
         "call_id": new_id("gl"), "owner_id": s["owner_id"], "business_id": business["business_id"], "person_id": p["person_id"],
         "direction": "inbound", "active": False, "inbound_open": True, "status": "in_progress",
         "simulated": test_hooks_allowed(request) and request.headers.get("X-Simulate-Retell") == "1",
-        "free_slots": slots, "retell_call_id": call.get("call_id"), "self_test": False, "playbook_version": learning.version(doc),
+        "free_slots": slots, "retell_call_id": call.get("call_id"), "self_test": False, **learning.stamp(doc, card),
         "opener": disclosure(business.get("assistant_name") or DEFAULT_ASSISTANT_NAME, biz_label(business)), "created_at": now_iso()})
     return {"ok": True}
 

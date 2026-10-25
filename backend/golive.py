@@ -152,7 +152,7 @@ async def _dial(owner_id: str, state: dict):
     pb_v = learning.version(doc)
     call = {"call_id": new_id("gl"), "owner_id": owner_id, "business_id": business["business_id"], "person_id": person["person_id"],
             "active": True, "status": "dialing", "simulated": state.get("simulated", False), "free_slots": slots,
-            "retell_call_id": None, "self_test": self_test, "playbook_version": pb_v, "created_at": now_iso()}
+            "retell_call_id": None, "self_test": self_test, **learning.stamp(doc, card), "created_at": now_iso()}
     try:
         await db.golive_calls.insert_one(dict(call))
     except DuplicateKeyError:
@@ -171,7 +171,8 @@ async def _dial(owner_id: str, state: dict):
     variables = {"opener": disclosure(assistant, biz_label(business)), "assistant_name": assistant,
                  "payment_instructions": gp.payment_instructions(pay, person.get("email")), "person_email": person.get("email") or "",
                  "pay_amount": gp.money(pay["amount"]) if pay else "", "pay_label": pay["label"] if pay else "",
-                 "business_name": business["business_name"], "person_name": person["name"], "person_note": person["note"] or "(no note)",
+                 "business_name": business["business_name"], "person_name": person["name"],
+                 "person_note": (person["note"] or "(no note)") + (f" Last call with them: {person['summary']}" if person.get("summary") else ""),
                  "owner_first_name": (business.get("owner_name") or "the owner").split()[0], "card_facts": pa.card_facts_text(card),
                  "lessons": "\n".join(f"- {t}" for t in pr.doc_lessons(doc)) or "- (none)",
                  "free_slots": "\n".join(f"- {gr.slot_label(s)} ({owner_tz.key.split('/')[-1].replace('_', ' ')} time)" for s in slots[:40]) or "- (none: say the owner will call to set a time)"}
@@ -350,7 +351,7 @@ async def golive_view(user=Depends(get_current_user)):
         p = b.get("payment")
         if p and p.get("paid_at"):
             p["paid_label"] = datetime.fromisoformat(p["paid_at"]).astimezone(owner_tz).strftime("%a %b %-d, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
-    return {"locked": False, "running": st["running"], "paused": st["paused"], "assistant_name": business["assistant_name"],
+    return {"locked": False, "using": learning.using(doc, card), "running": st["running"], "paused": st["paused"], "assistant_name": business["assistant_name"],
             "active_person_id": active["person_id"] if active else None,
             "payment": st.get("payment"), "payment_suggestion": None if st.get("payment") else gp.suggest(card),
             "money": gp.totals(all_b, owner_tz),

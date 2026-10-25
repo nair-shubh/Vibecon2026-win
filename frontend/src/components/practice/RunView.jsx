@@ -5,7 +5,7 @@ export const RunView = ({ run, shown, assistantName, onFastForward }) => {
   const title = run.kind === "test" ? `Driving test${run.n > 1 ? ` #${run.n}` : ""}` : run.kind === "focus" ? `Round ${run.n} (practice more)` : `Round ${run.n}`;
   const playing = run.conversations.some((c) => (shown[c.conv_id] ?? 0) < c.messages.length) || run.status === "running";
   return (
-    <section data-testid={`run-${run.run_id}`} className="rounded-panel border border-hairline bg-soft p-4 sm:p-6">
+    <section id={`run-${run.run_id}`} data-testid={`run-${run.run_id}`} className="rounded-panel border border-hairline bg-soft p-4 sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-xl font-medium tracking-tight text-ink">{title}</h2>
         <div className="flex items-center gap-3 text-sm text-body">

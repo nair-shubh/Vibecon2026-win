@@ -15,7 +15,7 @@ export const pulse = () => {
   el.classList.add("pulse-ink");
 };
 
-export const LooksRight = ({ card, onCard, onDone, label = "Looks right - start practice" }) => {
+export const LooksRight = ({ card, onCard, onDone, label = "Looks right - start practice", primary = true }) => {
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
   const navigate = useNavigate();
@@ -40,7 +40,7 @@ export const LooksRight = ({ card, onCard, onDone, label = "Looks right - start 
   };
   return (
     <div className="flex flex-col items-stretch gap-1 sm:items-end">
-      <button type="button" onClick={click} disabled={busy} data-testid="looks-right-button" className="btn btn-lg btn-primary">
+      <button type="button" onClick={click} disabled={busy} data-testid="looks-right-button" className={`btn btn-lg ${primary ? "btn-primary" : "btn-outline"}`}>
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} {label}
       </button>
       {open > 0 && hint && <span data-testid="looks-right-blocked" className="text-sm text-ink">Answer {open} item{open === 1 ? "" : "s"} to continue</span>}

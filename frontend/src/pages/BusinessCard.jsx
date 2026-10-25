@@ -7,9 +7,9 @@ import { AppShell, Hero, PageSkeleton } from "../components/app/AppShell";
 import { StudyingView, RunNotices } from "../components/card/StudyProgress";
 import { CardTiles, GROUPS } from "../components/card/CardSection";
 import { NeedsAnswer } from "../components/card/NeedsAnswer";
-import { TeachingCall } from "../components/card/TeachingCall";
+import { TeachingCall, CallHero, useTeachingCall } from "../components/card/TeachingCall";
 import { LooksRight, pulse } from "../components/card/Confirm";
-import { useNextStep, NextButton } from "../components/app/nextStep";
+import { useNextStep } from "../components/app/nextStep";
 
 const POLL_MS = 1500;
 const TOPIC = { service_area: "service_area", fees: "fees", hours: "hours", warranty: "warranty" };
@@ -55,10 +55,10 @@ const groupsFor = (card, sections) => {
     .filter(([, parts]) => parts.length);
 };
 
-const HeroAction = ({ step, card, onCard, refresh, open, blocking }) => {
-  if (step?.key !== "card") return <NextButton step={step} />;
-  if (blocking) return <button type="button" onClick={pulse} data-testid="answer-questions-button" className="btn btn-lg btn-primary">Answer {open} question{open === 1 ? "" : "s"}</button>;
-  return <LooksRight card={card} onCard={onCard} onDone={refresh} label="Start practice" />;
+const HeroAction = ({ step, card, onCard, refresh, blocking, tc, assistant }) => {
+  if (step?.key !== "card") return <CallHero tc={tc} assistantName={assistant} primary />;
+  const start = <LooksRight card={card} onCard={onCard} onDone={refresh} label="Start practice" primary={!blocking} />;
+  return blocking ? <><CallHero tc={tc} assistantName={assistant} primary />{start}</> : <>{start}<CallHero tc={tc} assistantName={assistant} /></>;
 };
 
 export default function BusinessCard() {
@@ -83,6 +83,7 @@ export default function BusinessCard() {
   useStudyPolling(run, load, setRun);
   const onCard = (card) => setData((d) => ({ ...d, card }));
   const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
+  const tc = useTeachingCall(load);
 
   const study = async () => {
     setStarting(true);
@@ -116,12 +117,12 @@ export default function BusinessCard() {
                 {step?.key === "card" && !blocking && open > 0 && <button type="button" onClick={pulse} className="underline-offset-4 hover:text-ink hover:underline">or answer {open} optional questions</button>}
               </div>
             }>
-            <HeroAction step={step} card={card} onCard={onCard} refresh={refresh} open={open} blocking={blocking} />
+            <HeroAction step={step} card={card} onCard={onCard} refresh={refresh} blocking={blocking} tc={tc} assistant={a} />
           </Hero>
           <RunNotices run={run} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7"><NeedsAnswer card={card} onCard={onCard} /></div>
-            <div className="lg:col-span-5"><TeachingCall assistantName={a} onCard={onCard} reloadCard={load} /></div>
+            <div className="lg:col-span-5"><TeachingCall tc={tc} assistantName={a} onCard={onCard} /></div>
           </div>
           <CardTiles groups={groupsFor(card, sections)} onCard={onCard} />
         </>

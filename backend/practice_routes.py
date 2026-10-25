@@ -201,12 +201,15 @@ async def execute_run(owner_id: str, ri: int, focus: str):
             req = [k for k, words in (("stop_contact", "Stop"), ("price_shopper", "Facts"), ("think_about_it", "Booked")) if words in focus][:3]
             btype, r, rest = await pa.generate_customers(card, business, ROUND_SIZE, req, focus)
             customers = r + rest
+        import learning
         hooks = run.get("hooks") or {}
-        convs = [{"conv_id": new_id("conv"), "customer": c, "status": "queued", "messages": [], "grade": None} for c in customers]
+        st = learning.stamp(doc, card)
+        convs = [{"conv_id": new_id("conv"), "customer": c, "status": "queued", "messages": [], "grade": None, **st} for c in customers]
         await db.practice.update_one({"owner_id": owner_id}, {"$set": {f"runs.{ri}.conversations": convs, f"runs.{ri}.open_times": ot,
-                                                                     f"runs.{ri}.lessons_used": doc_lessons(doc)}})
+                                                                     f"runs.{ri}.lessons_used": doc_lessons(doc), **{f"runs.{ri}.{k}": v for k, v in st.items()}}})
         ctx = {"owner_id": owner_id, "business": business, "card": card, "ot": ot, "btype": btype, "size": len(customers),
                "lessons": doc_lessons(doc), "reminders": doc.get("reminders") or []}
+        log_applied(doc, ctx, customers)
         results = await asyncio.gather(*[run_conversation(ctx, ri, ci, c, hooks) for ci, c in enumerate(customers)])
         doc = await db.practice.find_one({"owner_id": owner_id}, {"_id": 0})
         convs = doc["runs"][ri]["conversations"]
@@ -251,6 +254,32 @@ def doc_lessons(doc: dict) -> list:
     return [lsn["text"] for lsn in doc["lessons"] if lsn["status"] == "kept"]
 
 
+def log_applied(doc: dict, ctx: dict, customers: list) -> dict:
+    """Checks each kept lesson is inside every chat's assistant instructions; logs LESSON_APPLIED lesson=<id> chats=<n>."""
+    systems = [pa.assistant_system(ctx["business"], ctx["card"], ctx["ot"], ctx["lessons"], ctx["reminders"], c) for c in customers]
+    out = {}
+    for lsn in doc["lessons"]:
+        if lsn["status"] == "kept":
+            out[lsn["lesson_id"]] = sum(lsn["text"] in s for s in systems)
+            logger.info(f"LESSON_APPLIED lesson={lsn['lesson_id']} chats={out[lsn['lesson_id']]}")
+    return out
+
+
+async def applied_counts(owner_id: str, doc: dict) -> dict:
+    """lesson_id -> {"chats": [{run_id, label}], "calls": n}: later chats/calls whose instructions included the lesson."""
+    out = {}
+    for r in doc["runs"]:
+        label = "Driving test" if r["kind"] == "test" else "Overnight" if r["kind"] == "overnight" else f"Round {r['n']}"
+        for lid in r.get("lesson_ids") or []:
+            e = out.setdefault(lid, {"chats": [], "calls": 0, "chat_count": 0})
+            e["chat_count"] += len(r.get("conversations") or [])
+            e["chats"].append({"run_id": r["run_id"], "label": label})
+    async for row in db.golive_calls.aggregate([{"$match": {"owner_id": owner_id, "lesson_ids": {"$exists": True}}},
+                                                {"$unwind": "$lesson_ids"}, {"$group": {"_id": "$lesson_ids", "n": {"$sum": 1}}}]):
+        out.setdefault(row["_id"], {"chats": [], "calls": 0, "chat_count": 0})["calls"] = row["n"]
+    return out
+
+
 # ---------- state + routes ----------
 def golive_state(doc: dict, card: dict) -> dict:
     tests = [r for r in doc["runs"] if r["kind"] == "test" and r["status"] == "done"]
@@ -293,9 +322,14 @@ def _public(doc: dict, business: dict, card: dict, ot: dict) -> dict:
 
 @router.get("/practice", summary="Practice page state: open times, rounds, conversations, lessons, chart, driving test, Go Live")
 async def practice_state(user=Depends(get_current_user)):
+    import learning
     business, card, doc = await _context(user)
     ot = await _open_times(doc, card)
-    return _public(doc, business, card, ot)
+    out = _public(doc, business, card, ot)
+    applied = await applied_counts(user["user_id"], doc)
+    out["lessons"] = [{**lsn, "applied": applied.get(lsn["lesson_id"], {"chats": [], "calls": 0, "chat_count": 0})} for lsn in out["lessons"]]
+    out["using"] = learning.using(doc, card)
+    return out
 
 
 @router.get("/practice/preview", summary="Preview personas from the current card (cached per card version; not a round, never counted)")

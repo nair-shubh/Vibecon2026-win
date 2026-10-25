@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // Reveals messages of a live run one per second per conversation; finished runs seen on load show at once.
-export const useReveal = (runs, fastForward) => {
+export const useReveal = (runs, fastForward, ms = 1000) => {
   const [shown, setShown] = useState({});
   const seenLive = useRef(new Set());
   const loaded = useRef(false);
@@ -34,9 +34,9 @@ export const useReveal = (runs, fastForward) => {
         }));
         return changed ? next : prev;
       });
-    }, 1000);
+    }, ms);
     return () => clearInterval(t);
-  }, [runs]);
+  }, [runs, ms]);
 
   return shown;
 };
