@@ -79,6 +79,7 @@ export const LiveRound = ({ run, shown, assistantName, speed, onSpeed }) => {
         </div>
       </div>
       {run.status === "failed" && <p className="text-sm text-amber-700" data-testid={`run-failed-${run.run_id}`}>{run.error}</p>}
+      {run.status === "stopped" && <p className="text-sm text-amber-700" data-testid={`run-stopped-${run.run_id}`}>{run.error}</p>}
       {convs.length > 1 && (
         <div className="flex flex-wrap gap-2" data-testid="customer-switcher">
           {convs.map((c, i) => (

@@ -15,10 +15,10 @@ class SessionIn(BaseModel):
 
 
 class DetailsIn(BaseModel):
-    owner_name: str = Field("", max_length=100)
-    business_name: str = Field("", max_length=120)
-    cell_phone: str = Field("", max_length=40)
-    website: str = Field("", max_length=300)
+    owner_name: Optional[str] = Field(None, max_length=100)
+    business_name: Optional[str] = Field(None, max_length=120)
+    cell_phone: Optional[str] = Field(None, max_length=40)
+    website: Optional[str] = Field(None, max_length=300)
     final: bool = False
 
 

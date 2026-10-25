@@ -18,13 +18,15 @@ export const ProgressLines = ({ lines }) => (
   </ul>
 );
 
-export const StudyingView = ({ run, assistantName }) => (
+export const StudyingView = ({ run, assistantName, restarting }) => (
   <section data-testid="studying-view" className="rise mx-auto max-w-2xl rounded-panel border border-hairline bg-white p-6 sm:p-10">
     <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-ink text-white"><BookOpenText className="h-5 w-5" /></span>
-    <h1 className="mt-5 font-display text-2xl font-medium tracking-tight text-ink sm:text-3xl">{assistantName} is studying your business</h1>
+    <h1 className="mt-5 break-words font-display text-2xl font-medium tracking-tight text-ink sm:text-3xl" data-testid="studying-title">
+      {restarting ? `Restarting with ${restarting.website?.replace(/^https?:\/\//, "") || "your new details"}…` : `${assistantName} is studying your business`}
+    </h1>
     <p className="mt-2 text-sm text-body sm:text-base">Reading your website and files. This usually takes about a minute. You can leave this page and come back.</p>
     <div className="mt-6" data-testid="study-progress">
-      {run?.progress?.length ? <ProgressLines lines={run.progress} /> : (
+      {!restarting && run?.progress?.length ? <ProgressLines lines={run.progress} /> : (
         <p className="flex items-center gap-2 text-sm text-body"><Loader2 className="h-4 w-4 animate-spin" /> Getting started…</p>
       )}
     </div>
@@ -32,7 +34,7 @@ export const StudyingView = ({ run, assistantName }) => (
 );
 
 export const RunNotices = ({ run }) => {
-  const lines = (run?.progress || []).filter((p) => p.state === "warn" || p.state === "error");
+  const lines = run?.status === "cancelled" ? [] : (run?.progress || []).filter((p) => p.state === "warn" || p.state === "error");
   if (!lines.length) return null;
   return <div data-testid="run-notices" className="mb-6"><ProgressLines lines={lines} /></div>;
 };

@@ -34,7 +34,7 @@ export const StepDetails = ({ business, onBusiness, onSaveState, onNext }) => {
   const [form, setForm] = useState(() => Object.fromEntries(FIELDS.map(({ key }) => [key, business[key] || ""])));
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
-  const dirty = useRef(false);
+  const dirty = useRef(new Set());
   const { schedule, cancel } = useDebouncedSave(async (payload) => {
     try {
       const { data } = await api.put("/business/details", payload);
@@ -46,14 +46,15 @@ export const StepDetails = ({ business, onBusiness, onSaveState, onNext }) => {
     }
   }, 600);
 
+  // Autosave sends only the fields typed on this page, so a stale form (e.g. after Back) never resubmits an old website.
   useEffect(() => {
-    if (!dirty.current) return;
+    if (!dirty.current.size) return;
     onSaveState("saving");
-    schedule({ ...form, final: false });
+    schedule({ ...Object.fromEntries([...dirty.current].map((k) => [k, form[k]])), final: false });
   }, [form]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = (key, value) => {
-    dirty.current = true;
+    dirty.current.add(key);
     setForm((f) => ({ ...f, [key]: value }));
     setErrors((e) => ({ ...e, [key]: undefined }));
   };
@@ -66,7 +67,7 @@ export const StepDetails = ({ business, onBusiness, onSaveState, onNext }) => {
     setBusy(true);
     cancel();
     try {
-      dirty.current = false;
+      dirty.current.clear();
       const { data } = await api.put("/business/details", { ...form, final: true });
       onBusiness(data);
       setForm(Object.fromEntries(FIELDS.map(({ key }) => [key, data[key] || ""])));

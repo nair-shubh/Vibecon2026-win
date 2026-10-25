@@ -1,7 +1,7 @@
 import uuid
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
-from core import db, now_iso
+from core import db, now_iso, logger
 from ai_card import SECTIONS, norm
 
 EMPTY_TEXT = {"faqs": "No FAQs listed", "tone": "No tone or style described", "other": "No other facts listed"}
@@ -49,6 +49,9 @@ async def get_card(owner_id: str, business_id: str) -> dict:
     return doc
 
 
+ON_CHANGE: list = []  # async callbacks (owner_id, card) run after every saved card change (new card_version)
+
+
 async def mutate_card(owner_id: str, business_id: str, fn, unconfirm: bool = True):
     """Optimistic-lock update: fn mutates the card in place and may raise HTTPException. Any change un-confirms the card."""
     for _ in range(5):
@@ -60,6 +63,11 @@ async def mutate_card(owner_id: str, business_id: str, fn, unconfirm: bool = Tru
         card.update(version=version + 1, updated_at=now_iso())
         r = await db.business_cards.replace_one({"owner_id": owner_id, "version": version}, card)
         if r.matched_count:
+            for cb in ON_CHANGE:
+                try:
+                    await cb(owner_id, card)
+                except Exception as e:
+                    logger.warning(f"Card change hook failed for {owner_id}: {type(e).__name__}: {e}")
             return card, result
     raise HTTPException(status_code=409, detail="Couldn't save. Try again.")
 

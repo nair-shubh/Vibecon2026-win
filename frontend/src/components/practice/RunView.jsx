@@ -12,6 +12,7 @@ export const RunView = ({ run, shown, assistantName, onFastForward }) => {
           {run.status === "running" && <span className="flex items-center gap-1.5" data-testid={`run-running-${run.run_id}`}><Loader2 className="h-4 w-4 animate-spin" /> Practising…</span>}
           {run.status === "done" && <span data-testid={`run-summary-${run.run_id}`}>Booked {run.booked} of {run.conversations.length}{run.duration_s ? ` · ${Math.round(run.duration_s)}s` : ""}</span>}
           {run.status === "failed" && <span className="font-medium text-amber-700" data-testid={`run-failed-${run.run_id}`}>{run.error}</span>}
+          {run.status === "stopped" && <span className="font-medium text-amber-700" data-testid={`run-stopped-${run.run_id}`}>{run.error}</span>}
           {playing && (
             <button type="button" onClick={() => onFastForward(run.run_id)} data-testid={`fast-forward-${run.run_id}`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-white px-3 py-1.5 text-xs font-semibold text-body hover:bg-soft">

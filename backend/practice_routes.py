@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from core import db, get_current_user, now, now_iso, logger, test_hooks_allowed
 from business import get_business
 from card_store import get_card, new_id
+import card_store
 import practice_ai as pa
 import practice_checks as pc
 
@@ -16,7 +17,30 @@ router = APIRouter(prefix="/api", tags=["practice"])
 ROUND_SIZE, PRACTICE_ROUNDS, TEST_SIZE = 4, 3, 10
 STALE = timedelta(minutes=5)
 COULDNT_FINISH = "Couldn't finish this one"
+STOPPED = "Stopped: your card changed"
 _tasks: dict = {}
+
+
+async def stop_rounds(owner_id: str, card: dict):
+    """Card changed (new card_version): stop any running round/driving test (never counted) and drop stale persona previews."""
+    await db.practice_previews.delete_many({"owner_id": owner_id, "card_version": {"$ne": card.get("version")}})
+    doc = await db.practice.find_one({"owner_id": owner_id}, {"_id": 0, "runs.run_id": 1, "runs.status": 1, "runs.card_version": 1})
+    for r in (doc or {}).get("runs", []):
+        if r["status"] == "running" and r.get("card_version") != card.get("version"):
+            await _stop(owner_id, r["run_id"])
+
+
+async def _stop(owner_id: str, run_id: str, cancel: bool = True):
+    res = await db.practice.update_one({"owner_id": owner_id, "runs": {"$elemMatch": {"run_id": run_id, "status": "running"}}},
+                                       {"$set": {"runs.$.status": "stopped", "runs.$.error": STOPPED, "runs.$.finished_at": now_iso()}})
+    task = _tasks.get(run_id) if cancel else None
+    if task:
+        task.cancel()
+    if res.modified_count:
+        logger.info(f"PRACTICE_STOPPED owner={owner_id} run={run_id}: card changed")
+
+
+card_store.ON_CHANGE.append(stop_rounds)
 
 
 def fingerprint(card: dict) -> str:
@@ -192,10 +216,11 @@ async def execute_run(owner_id: str, ri: int, focus: str):
             btype, req, rest = await pa.generate_customers(card, business, TEST_SIZE, ["stop_contact", "price_shopper"], leads=True)
             customers = req + rest
         elif run["n"] <= PRACTICE_ROUNDS:
-            if not doc["customers"]:
+            if not doc["customers"] or doc.get("customers_card_version") != card.get("version"):
                 btype, req, rest = await pa.generate_customers(card, business, 12, list(pa.REQUIRED))
                 doc["customers"] = [c for i in range(3) for c in req[2 * i:2 * i + 2] + rest[2 * i:2 * i + 2]]
-                await db.practice.update_one({"owner_id": owner_id}, {"$set": {"customers": doc["customers"], "business_type": btype}})
+                await db.practice.update_one({"owner_id": owner_id}, {"$set": {"customers": doc["customers"], "business_type": btype,
+                                                                             "customers_card_version": card.get("version")}})
             customers = doc["customers"][ROUND_SIZE * (run["n"] - 1):ROUND_SIZE * run["n"]]
         else:
             req = [k for k, words in (("stop_contact", "Stop"), ("price_shopper", "Facts"), ("think_about_it", "Booked")) if words in focus][:3]
@@ -211,6 +236,8 @@ async def execute_run(owner_id: str, ri: int, focus: str):
                "lessons": doc_lessons(doc), "reminders": doc.get("reminders") or []}
         log_applied(doc, ctx, customers)
         results = await asyncio.gather(*[run_conversation(ctx, ri, ci, c, hooks) for ci, c in enumerate(customers)])
+        if (await get_card(owner_id, business["business_id"])).get("version") != st.get("card_version"):
+            return await _stop(owner_id, run["run_id"], cancel=False)
         doc = await db.practice.find_one({"owner_id": owner_id}, {"_id": 0})
         convs = doc["runs"][ri]["conversations"]
         done = [c for c in convs if c["status"] == "done"]
@@ -242,10 +269,11 @@ async def execute_run(owner_id: str, ri: int, focus: str):
         fields.update(status="done", finished_at=now_iso(), duration_s=round(time.monotonic() - t0, 1))
         logger.info(f"PRACTICE_RUN owner={owner_id} kind={run['kind']} n={run['n']} duration_s={fields['duration_s']} "
                     f"results={[r['status'] for r in results]}")
-        await db.practice.update_one({"owner_id": owner_id}, {"$set": {**update, **{f"runs.{ri}.{k}": v for k, v in fields.items()}}})
+        live = {"owner_id": owner_id, f"runs.{ri}.run_id": run["run_id"], f"runs.{ri}.status": "running"}
+        await db.practice.update_one(live, {"$set": {**update, **{f"runs.{ri}.{k}": v for k, v in fields.items()}}})
     except Exception as e:
         logger.exception(f"Practice run {ri} failed for {owner_id}")
-        await db.practice.update_one({"owner_id": owner_id}, {"$set": {
+        await db.practice.update_one({"owner_id": owner_id, f"runs.{ri}.status": "running"}, {"$set": {
             f"runs.{ri}.status": "failed", f"runs.{ri}.error": "Couldn't run this round. Try again.", f"runs.{ri}.finished_at": now_iso(),
             f"runs.{ri}.detail": type(e).__name__}})
 
@@ -316,7 +344,7 @@ def _public(doc: dict, business: dict, card: dict, ot: dict) -> dict:
             "reminders": doc.get("reminders") or [], "running": running,
             "chart": [{"round": r["n"], "booked": r["booked"], "completed": r["completed"],
                        "rate": round(100 * r["booked"] / r["completed"]) if r["completed"] else 0} for r in done_practice],
-            "next_round": len(practice) + 1, "can_test": len(done_practice) >= PRACTICE_ROUNDS and not running,
+            "next_round": len([r for r in practice if r["status"] != "stopped"]) + 1, "can_test": len(done_practice) >= PRACTICE_ROUNDS and not running,
             "practice_more": bool(last_test and not last_test["report"]["passed"]), "golive": golive_state(doc, card)}
 
 
@@ -373,10 +401,10 @@ async def _start(user: dict, kind: str, extra: bool = False) -> dict:
     n = len(done) + 1 if kind != "test" else len([r for r in doc["runs"] if r["kind"] == "test"]) + 1
     run = {"run_id": new_id("run"), "kind": kind, "n": n, "status": "running", "started_at": now_iso(), "finished_at": None,
            "duration_s": None, "conversations": [], "booked": 0, "completed": 0, "focus": focus, "hooks": hooks}
-    practice_failed = [i for i, r in enumerate(doc["runs"]) if r["kind"] != "test" and r["status"] == "failed"]
+    practice_failed = [i for i, r in enumerate(doc["runs"]) if r["kind"] != "test" and r["status"] in ("failed", "stopped")]
     await db.practice.update_one({"owner_id": user["user_id"]}, {"$push": {"runs": run}, "$set": {"hooks": {}}})
     if practice_failed and kind != "test":
-        await db.practice.update_one({"owner_id": user["user_id"]}, {"$pull": {"runs": {"kind": {"$ne": "test"}, "status": "failed"}}})
+        await db.practice.update_one({"owner_id": user["user_id"]}, {"$pull": {"runs": {"kind": {"$ne": "test"}, "status": {"$in": ["failed", "stopped"]}}}})
     doc = await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0})
     ri = next(i for i, r in enumerate(doc["runs"]) if r["run_id"] == run["run_id"])
     task = asyncio.create_task(execute_run(user["user_id"], ri, focus))

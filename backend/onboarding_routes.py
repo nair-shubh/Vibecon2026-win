@@ -8,7 +8,7 @@ from business import get_business, update_business
 from files_routes import public_file
 from contacts_routes import contacts_summary
 from emailer import send_email, welcome_email, EmailError
-from study import start_run
+from study import start_run, inputs_changed
 
 router = APIRouter(prefix="/api", tags=["onboarding"])
 PHONE_ERROR = "Enter a valid phone number"
@@ -45,11 +45,11 @@ async def get_my_business(user=Depends(get_current_user)):
     return await get_business(user)
 
 
-@router.put("/business/details", summary="Autosave (final=false) or confirm (final=true) business details")
+@router.put("/business/details", summary="Autosave (final=false, only the fields sent) or confirm (final=true) business details")
 async def save_details(body: DetailsIn, user=Depends(get_current_user)):
     business = await get_business(user)
-    fields = {"owner_name": body.owner_name.strip(), "business_name": body.business_name.strip(),
-              "cell_phone": body.cell_phone.strip(), "website": body.website.strip()}
+    keys = ("owner_name", "business_name", "cell_phone", "website")
+    fields = {k: (getattr(body, k) if getattr(body, k) is not None else business.get(k) or "").strip() for k in keys}
     unchanged = all(business.get(k) == v for k, v in fields.items())
     fields["details_confirmed"] = bool(business.get("details_confirmed")) and unchanged
     if body.final:
@@ -68,7 +68,14 @@ async def save_details(body: DetailsIn, user=Depends(get_current_user)):
             raise HTTPException(status_code=422, detail={"message": "Please fix the highlighted fields", "fields": errors})
         fields.update({"cell_phone": format_phone(phone), "cell_phone_e164": phone, "website": website,
                        "details_confirmed": True})
-    return await update_business(user["user_id"], fields)
+    updated = await update_business(user["user_id"], fields)
+    new_site = normalize_website(fields["website"])
+    site_changed = bool(new_site) and new_site != normalize_website(business.get("website") or "")
+    name_changed = bool(fields["business_name"]) and fields["business_name"] != (business.get("business_name") or "")
+    if business.get("onboarding_completed_at") and (site_changed or name_changed):
+        await inputs_changed(user, website_changed=site_changed, reason="website changed" if site_changed else "business name changed")
+        updated = await get_business(user)
+    return updated
 
 
 @router.put("/business/voice", summary="Save assistant voice preset and name")

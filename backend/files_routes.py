@@ -48,7 +48,14 @@ async def upload_file(file: UploadFile = File(...), user=Depends(get_current_use
         "is_deleted": False, "study_status": "not_started", "created_at": now_iso(),
     }
     await db.business_files.insert_one(dict(doc))
+    await _files_changed(user, business, "file added")
     return public_file(doc)
+
+
+async def _files_changed(user: dict, business: dict, reason: str):
+    if business.get("onboarding_completed_at"):
+        from study import inputs_changed
+        await inputs_changed(user, reason=reason)
 
 
 @router.get("", summary="List the owner's business files")
@@ -71,6 +78,7 @@ async def delete_file(file_id: str, user=Depends(get_current_user)):
     await _owned(file_id, user)
     await db.business_files.update_one({"file_id": file_id, "owner_id": user["user_id"]},
                                        {"$set": {"is_deleted": True, "deleted_at": now_iso()}})
+    await _files_changed(user, await get_business(user), "file removed")
     return {"ok": True, "file_id": file_id}
 
 

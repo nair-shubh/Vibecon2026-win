@@ -28,20 +28,21 @@ const StudiedPages = ({ run }) => {
   );
 };
 
-const useStudyPolling = (run, onFinished, setRun) => {
+const useStudyPolling = (studying, runId, onFinished, setRun, setRestarting) => {
   useEffect(() => {
-    if (!run?.active) return;
+    if (!studying) return;
     const t = setInterval(async () => {
       try {
         const { data } = await api.get("/study/current");
         setRun(data.run);
-        if (!data.run?.active) onFinished();
+        setRestarting(data.restarting);
+        if (!data.run?.active && !data.restarting) onFinished();
       } catch {
         /* keep polling */
       }
     }, POLL_MS);
     return () => clearInterval(t);
-  }, [run?.active, run?.run_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [studying, runId]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
 const groupsFor = (card, sections) => {
@@ -65,6 +66,7 @@ export default function BusinessCard() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [run, setRun] = useState(null);
+  const [restarting, setRestarting] = useState(null);
   const [starting, setStarting] = useState(false);
 
   const load = useCallback(async () => {
@@ -73,6 +75,7 @@ export default function BusinessCard() {
       if (!d.business.onboarding_completed_at) return navigate("/onboarding", { replace: true });
       setData(d);
       setRun(d.run);
+      setRestarting(d.restarting);
     } catch (e) {
       toast.error(errMsg(e, "We couldn't load your business card. Please refresh."));
     }
@@ -80,7 +83,8 @@ export default function BusinessCard() {
 
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (data && window.location.hash === "#questions") setTimeout(pulse, 100); }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
-  useStudyPolling(run, load, setRun);
+  const studying = !!(run?.active || restarting);
+  useStudyPolling(studying, run?.run_id, load, setRun, setRestarting);
   const onCard = (card) => setData((d) => ({ ...d, card }));
   const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
   const tc = useTeachingCall(load);
@@ -104,7 +108,7 @@ export default function BusinessCard() {
   const blocking = card.conflicts.length + (card.please_confirm || []).length;
   return (
     <AppShell testId="card-page">
-      {run?.active ? <StudyingView run={run} assistantName={a} /> : (
+      {studying ? <StudyingView run={run} assistantName={a} restarting={restarting} /> : (
         <>
           <Hero testId="card-title" title={`Teach ${a} your business`} text={<span data-testid="card-status-line">{a} knows {card.facts.length} facts. {open} question{open === 1 ? "" : "s"} left.</span>}
             aside={
