@@ -12,6 +12,7 @@ import { StepFiles } from "../components/onboarding/StepFiles";
 import { StepCustomers } from "../components/onboarding/StepCustomers";
 import { StepVoice } from "../components/onboarding/StepVoice";
 import { StepPlan } from "../components/onboarding/StepPlan";
+import { DeleteAccount } from "../components/onboarding/DeleteAccount";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -130,6 +131,7 @@ export default function Onboarding() {
               {step === 4 && <StepVoice business={b} voices={state.voices} {...common} onBack={() => goTo(3)} onNext={() => goTo(5)} />}
               {step === 5 && <StepPlan business={b} plans={state.plans} testMode={state.stripe_test_mode} checking={checking} onBusiness={setBusiness} onBack={() => goTo(4)} onFinish={finish} />}
             </div>
+            {b.onboarding_completed_at && <DeleteAccount />}
           </>
         )}
       </main>

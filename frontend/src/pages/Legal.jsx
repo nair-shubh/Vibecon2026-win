@@ -24,6 +24,7 @@ const PRIVACY = [
   ["Do Not Call", "If someone asks Ava to stop, they're added to that business's Do Not Call list and won't be called again. The list is kept even if the demo is reset."],
   ["Sharing", "We don't sell your data. It's shared only with the services above, as needed to run Booked. The landing page shows numbers from the made-up sample business only."],
   ["Your choices", "You can edit or delete facts on your card, pause calling and remove customers. For anything else, or if a business called you using Booked, contact that business directly: it controls the customer data in its account."],
+  ["Deleting your account", "Settings → Delete account permanently removes your business, card, files, customers, calls, recordings, bookings, practice and lessons. We keep only one-way SHA-256 hashes of phone numbers that asked not to be called (no names), so they're never called again by anyone."],
 ];
 
 const Legal = ({ title, items, testId }) => (

@@ -27,6 +27,7 @@ import card_recheck
 import build_id
 import access_code
 import health_routes
+import account_routes
 app = FastAPI(
     title="Booked API (AI salesperson for service businesses)",
     version="phase-4",
@@ -36,7 +37,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth, inbound, nightly, demo_site, demo_reset, card_recheck, build_id, access_code, health_routes):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth, inbound, nightly, demo_site, demo_reset, card_recheck, build_id, access_code, health_routes, account_routes):
     app.include_router(module.router)
 
 
@@ -83,6 +84,7 @@ async def startup():
     await db.teaching_calls.create_index([("owner_id", 1), ("created_at", -1)])
     await db.teaching_calls.create_index([("retry_pending", 1), ("retry_at", 1)])
     await db.retell_config.create_index("key", unique=True)
+    await db.suppressed_numbers.create_index("hash", unique=True)
     _bg.add(asyncio.create_task(calls.call_worker()))
     _bg.add(asyncio.create_task(golive.golive_worker()))
     _bg.add(asyncio.create_task(golive.gp.pay_worker()))

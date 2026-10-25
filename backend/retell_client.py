@@ -168,6 +168,10 @@ async def create_call(to_number: str, agent_id: str, variables: dict, metadata: 
                       test_request: bool) -> dict:
     reason = real_call_block_reason(to_number, owner, test_request)
     if not reason:
+        from account_routes import suppressed
+        if await suppressed(to_number):
+            reason = "number is on the Do Not Call suppression list"
+    if not reason:
         biz = await db.businesses.find_one({"owner_id": (owner or {}).get("user_id")}, {"_id": 0, "business_name": 1, "website": 1}) or {}
         if blocked_business(variables.get("business_name"), variables.get("opener"), biz.get("business_name"), biz.get("website")):
             reason = "blocked business name"

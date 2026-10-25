@@ -9,6 +9,7 @@ from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 from core import db, now_iso  # noqa: E402
+from _loop import LOOP  # noqa: E402
 import study  # noqa: E402
 import business_kind  # noqa: E402
 import practice_routes as pr  # noqa: E402
@@ -18,7 +19,6 @@ from models import DetailsIn  # noqa: E402
 from onboarding_routes import save_details  # noqa: E402
 
 A, B = "https://site-a.test", "https://site-b.test"
-LOOP = asyncio.new_event_loop()  # motor binds to one loop: every test runs on it
 COLS = ("businesses", "business_cards", "business_files", "study_runs", "study_sources", "practice", "practice_previews")
 
 
