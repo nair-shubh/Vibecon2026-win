@@ -275,6 +275,11 @@ async def _film(user: dict, runs: list) -> dict:
                        "messages": [{"role": m["role"], "text": _short(m["text"])} for m in booked["messages"][:6]],
                        "steps": {k: s["pass"] for k, s in booked["grade"]["steps"].items()}}
     return {"facts": facts, "fact_count": len(card["facts"]), "chat": chat, "mistake": mistake and mistake.removeprefix("Mistake caught:").strip()[:120],
+            "all_facts": [{"section": f["section"], "label": f["label"]} for f in card["facts"]],
+            "conv": booked and {"conv_id": booked["conv_id"], "status": "done", "customer": {k: booked["customer"].get(k) for k in ("name", "type_label", "wants")},
+                                "messages": chat["messages"],
+                                "grade": {"outcome": booked["grade"]["outcome"], "mistakes": [{"text": _short(m["text"], 100)} for m in booked["grade"].get("mistakes") or []][:2],
+                                          "steps": {k: {"pass": s["pass"], "reason": _short(s.get("reason") or "", 120)} for k, s in booked["grade"]["steps"].items()}}},
             "personas": list(dict.fromkeys(c["customer"].get("type_label") for c in convs[-12:] if c["customer"].get("type_label")))[:5],
             "lessons": [{"text": _short(lsn["text"], 110), "at": lsn.get("kept_at") or lsn.get("decided_at") or lsn.get("created_at")}
                         for lsn in (await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0, "lessons": 1}) or {}).get("lessons", [])

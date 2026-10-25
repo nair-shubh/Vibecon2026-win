@@ -4,7 +4,7 @@ import { Reveal } from "./Reveal";
 const INCLUDED = ["Studies your website and files", "Teaching calls", "Practice and a driving test", "Calls in local hours", "Bookings into your open times", "Optional Stripe payment links"];
 
 export const Pricing = ({ onStart }) => (
-  <section id="pricing" data-testid="pricing" className="bg-[rgb(248,248,248)] py-24 md:py-32">
+  <section id="pricing" data-testid="pricing" className="scroll-mt-24 bg-[rgb(248,248,248)] py-24 md:py-32">
     <Reveal className="mx-auto flex w-full max-w-[760px] flex-col items-center px-5 text-center sm:px-6" data-testid="plan-card">
       <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-[rgb(99,109,122)]">Pricing</span>
       <p className="mt-6 flex items-baseline gap-2 text-[rgb(17,17,18)]"><span className="text-[96px] font-medium leading-none tracking-[-0.05em] md:text-[128px]" data-testid="plan-price">$30</span><span className="text-[18px] text-[rgb(80,87,97)]">/month</span></p>

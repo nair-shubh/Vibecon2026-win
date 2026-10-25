@@ -12,22 +12,24 @@ const NAV = [["/card", "Card", IdCard], ["/practice", "Practice", MessagesSquare
 const STEP_TO = { Teach: "/card", Practice: "/practice", "Go Live": "/golive" };
 const LOCKED_WHY = { Practice: "Confirm your card first", "Go Live": "Pass the driving test first" };
 
-const Item = ({ to, label, icon: Icon }) => (
+const Item = ({ to, label, icon: Icon, still }) => still !== undefined ? (
+  <span className={`flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] ${still ? "bg-fill text-ink" : "text-body"}`}><Icon className="h-[18px] w-[18px] shrink-0" />{label}</span>
+) : (
   <NavLink to={to} data-testid={`nav-${label.toLowerCase().replace(" ", "-")}`}
     className={({ isActive }) => `flex h-10 items-center justify-center gap-3 rounded-lg px-3 text-[15px] transition-colors lg:justify-start ${isActive ? "bg-fill text-ink" : "text-body hover:bg-soft hover:text-ink"}`}>
     <Icon className="h-[18px] w-[18px] shrink-0" /><span className="hidden lg:inline">{label}</span>
   </NavLink>
 );
 
-const Sidebar = ({ business, onLogout }) => (
-  <aside data-testid="main-nav" className="fixed inset-y-0 left-0 z-40 hidden w-[72px] flex-col border-r border-hairline bg-white px-3 py-5 sm:flex lg:w-60">
+export const Sidebar = ({ business, onLogout, embed = false, active }) => (
+  <aside data-testid={embed ? undefined : "main-nav"} className={`${embed ? "relative flex w-60 shrink-0" : "fixed inset-y-0 left-0 z-40 hidden w-[72px] sm:flex lg:w-60"} flex-col border-r border-hairline bg-white px-3 py-5`}>
     <div className="px-2 pb-6 lg:px-3">
       <a href="/" className="inline-flex items-center gap-2 text-xl font-medium tracking-[-0.03em] text-ink" data-testid="brand-logo"><Mark className="h-6 w-6" /><span className="hidden lg:inline">Booked</span></a>
       <p className="mt-1 hidden truncate text-sm text-body lg:block" data-testid="sidebar-business-name">{business}</p>
     </div>
-    <nav className="flex flex-1 flex-col gap-1">{NAV.map(([to, label, icon]) => <Item key={to} to={to} label={label} icon={icon} />)}</nav>
+    <nav className="flex flex-1 flex-col gap-1">{NAV.map(([to, label, icon]) => <Item key={to} to={to} label={label} icon={icon} still={embed ? label === active : undefined} />)}</nav>
     <div className="flex flex-col gap-1 border-t border-hairline pt-3">
-      <Item to="/onboarding?edit=1" label="Settings" icon={Settings2} />
+      <Item to="/onboarding?edit=1" label="Settings" icon={Settings2} still={embed ? false : undefined} />
       <button type="button" onClick={onLogout} data-testid="logout-button" className="flex h-10 items-center justify-center gap-3 rounded-lg px-3 text-[15px] text-body hover:bg-soft hover:text-ink lg:justify-start">
         <LogOut className="h-[18px] w-[18px]" /><span className="hidden lg:inline">Sign out</span>
       </button>
@@ -46,7 +48,7 @@ const BottomBar = () => (
   </nav>
 );
 
-const Stepper = ({ steps }) => {
+export const Stepper = ({ steps }) => {
   const navigate = useNavigate();
   return (
     <ol data-testid="progress-bar" className="grid grid-cols-3 gap-2">

@@ -11,27 +11,11 @@ import { PaymentSettings } from "../components/golive/Payments";
 import { IncomingPanel } from "../components/golive/IncomingPanel";
 import { ResetDemo } from "../components/golive/ResetDemo";
 import { useNextStep, NextButton, isCalling } from "../components/app/nextStep";
+import { Num, LiveCall } from "../components/golive/Live";
 
 const DEMO_LOCKED = "Ava is still finishing her driving test on this demo account - try Practice, or check back in a few minutes.";
 const usd = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const isToday = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
-
-const Num = ({ label, value, testId }) => (
-  <div className="min-w-[120px]">
-    <p className="text-[32px] font-normal leading-none tracking-[-0.03em] text-ink" data-testid={testId}>{value}</p>
-    <p className="mt-1 text-sm text-body">{label}</p>
-  </div>
-);
-
-const LiveCall = ({ p }) => (
-  <section data-testid="golive-live-call" className="flex items-center gap-4 rounded-panel border border-ink bg-white p-6 sm:p-8">
-    <Loader2 className="h-6 w-6 shrink-0 animate-spin text-ink" />
-    <div className="min-w-0">
-      <p className="text-2xl font-medium tracking-[-0.02em] text-ink">Calling {p.name.split(" ")[0]} now…</p>
-      <p className="mt-1 text-sm text-body">{p.phone || "Ringing"} · you'll see the outcome here when it ends.</p>
-    </div>
-  </section>
-);
 
 export default function GoLive() {
   const { user } = useAuth();

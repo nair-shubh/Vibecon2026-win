@@ -7,7 +7,7 @@ const STATS = [
 ];
 
 export const Stats = () => (
-  <section id="impact" data-testid="stats" className="bg-white py-24 md:py-32">
+  <section id="impact" data-testid="stats" className="scroll-mt-24 bg-white py-24 md:py-32">
     <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-6">
       <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-[rgb(99,109,122)]">Why it matters</span>
       <div className="mt-10 grid grid-cols-1 border-y border-[rgb(222,226,230)] md:grid-cols-3">
