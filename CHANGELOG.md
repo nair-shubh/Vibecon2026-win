@@ -1,11 +1,24 @@
 # Changelog
 
+## Incoming calls (2026-10)
+- Ava answers the shared number. A signed inbound webhook looks up the caller (known customer → greeted by name, last
+  call + booking, that business's card + kept lessons; same number at several businesses → the most recent call wins;
+  unknown → neutral "AI assistant… recorded" opener, asks which business and matches it by name).
+- Signed custom functions: check times, book, move, cancel (same no-double-booking slot index), resend payment link,
+  save a new caller ("Called in", not agreed unless they say yes; consent kept with timestamp + their words, removed if
+  the words aren't in the transcript), stop → Do Not Call forever.
+- Signed call events log incoming calls like outgoing ones (polling, transcript, recording, outcome, summary, 5-step
+  grade, learning, Results), with an "Incoming" badge on Go Live and Results.
+- "Connect incoming calls" (Go Live) points the shared number at THIS app's PUBLIC_BASE_URL. Tests and test accounts
+  are refused. If the webhook can't be reached, the agent's default variables still give the disclosure line and
+  take a message.
+- Every Retell webhook and function endpoint checks the signature (HMAC-SHA256 of body + timestamp, 5-minute window).
+
 ## Judge login, landing copy, fixes 3b + 4 (2026-10)
 - Judge / demo login: email + password for the ONE demo owner (from DEMO_OWNER_EMAIL / DEMO_OWNER_PASSWORD), bcrypt
   hash, 5 wrong tries → 15-minute lock. No open signup; Google sign-in unchanged.
-- Demo seed (startup, idempotent, resumes after restarts) runs the real flow on a public sample website: study → card
-  → confirm → 3 practice rounds → driving test, practicing more until a real pass. The account is not a test account.
-  "Add me" is blocked when the account's number is the calling line itself.
+- Demo account is not a test account and starts empty. Auto-seeding was removed (no real businesses as demo data).
+  A server-side guard refuses any call made under a blocked real-business name or website.
 - Landing "How it works": removed the "Coming soon" tags; one plain sentence per step.
 - Fix 3b: Claude classifies the business type from the card, and teaching calls skip standard questions and Missing items
   that don't fit. Non-applicable Missing items are also dropped from the card.

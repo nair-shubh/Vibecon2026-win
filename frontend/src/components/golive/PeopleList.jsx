@@ -18,6 +18,7 @@ const STATUS = {
   waiting: ["Waiting", "bg-slate-100 text-slate-700"], calling: ["Calling now…", "bg-teal-100 text-teal-800"],
   no_answer: ["No answer", "bg-slate-100 text-slate-600"], not_interested: ["Not interested", "bg-slate-100 text-slate-600"],
   dnc: ["Do Not Call", "bg-red-100 text-red-700"], failed: ["Couldn't call", "bg-amber-100 text-amber-800"],
+  called_in: ["Called in", "bg-indigo-50 text-indigo-800"],
 };
 
 const statusOf = (p) => {
@@ -35,7 +36,9 @@ const Row = ({ p, onChange }) => {
     <li data-testid={`person-${p.person_id}`} className="rounded-2xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-semibold text-slate-900">{p.name} <span className="ml-1 text-sm font-normal text-slate-500">{p.phone_display}</span></p>
+          <p className="font-semibold text-slate-900">{p.name} <span className="ml-1 text-sm font-normal text-slate-500">{p.phone_display}</span>
+            {p.source === "inbound" && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800" data-testid={`called-in-${p.person_id}`}>Called in</span>}
+            {p.last_direction === "inbound" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800" data-testid={`incoming-${p.person_id}`}>Incoming</span>}</p>
           {p.note && <p className="text-sm text-slate-600 break-words">{p.note}</p>}
           <EmailEdit key={p.email || ""} p={p} onChange={onChange} />
         </div>

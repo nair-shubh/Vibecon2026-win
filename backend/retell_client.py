@@ -156,9 +156,21 @@ async def agent_for(llm_model: str, voice_id: str, kind: str = "teach", lessons:
     return agent["agent_id"]
 
 
+BLOCKED_BUSINESSES = ("grooming by lou", "doggroomingbylou")  # real businesses we don't represent: never call as them
+
+
+def blocked_business(*texts) -> bool:
+    t = re.sub(r"[^a-z0-9]+", " ", " ".join(str(x or "") for x in texts).lower())
+    return any(re.sub(r"[^a-z0-9]+", " ", b).strip() in t for b in BLOCKED_BUSINESSES)
+
+
 async def create_call(to_number: str, agent_id: str, variables: dict, metadata: dict, owner: dict | None,
                       test_request: bool) -> dict:
     reason = real_call_block_reason(to_number, owner, test_request)
+    if not reason:
+        biz = await db.businesses.find_one({"owner_id": (owner or {}).get("user_id")}, {"_id": 0, "business_name": 1, "website": 1}) or {}
+        if blocked_business(variables.get("business_name"), variables.get("opener"), biz.get("business_name"), biz.get("website")):
+            reason = "blocked business name"
     if reason:
         logger.warning(f"Real call refused ({reason}) for owner {(owner or {}).get('user_id')}")
         raise RealCallBlocked(reason)

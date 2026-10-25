@@ -7,7 +7,7 @@ const OUTCOME = { booked: "Booked", callback: "Call back later", not_interested:
 const CallRow = ({ c }) => (
   <li data-testid={`recent-call-${c.call_id}`} className="rounded-2xl border border-slate-200 bg-white p-4">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <p className="font-semibold text-slate-900">{c.person_name}{c.self_test && <span className="ml-2 text-xs font-normal text-slate-500">(your test call)</span>}</p>
+      <p className="font-semibold text-slate-900">{c.person_name}{c.direction === "inbound" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800" data-testid={`incoming-badge-${c.call_id}`}>Incoming</span>}{c.self_test && <span className="ml-2 text-xs font-normal text-slate-500">(your test call)</span>}</p>
       <p className="text-xs text-slate-500">{c.ended_label}</p>
     </div>
     <p className="mt-1 text-sm"><span className="font-semibold text-slate-800" data-testid={`recent-outcome-${c.call_id}`}>{OUTCOME[c.outcome] || c.outcome}</span>

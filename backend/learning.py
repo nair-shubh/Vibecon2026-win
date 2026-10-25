@@ -194,7 +194,7 @@ def chart(doc: dict, answered: list, lessons: list) -> dict:
 
 def _public_call(c: dict, tz) -> dict:
     ended = datetime.fromisoformat(c["ended_at"]).astimezone(tz).strftime("%a %b %-d, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
-    return {k: c.get(k) for k in ("call_id", "person_name", "outcome", "summary", "grade", "playbook_version", "self_test", "duration_s")} | {
+    return {k: c.get(k) for k in ("call_id", "person_name", "outcome", "summary", "grade", "playbook_version", "self_test", "duration_s", "direction")} | {
         "has_recording": bool(c.get("recording_path")), "ended_label": ended}
 
 

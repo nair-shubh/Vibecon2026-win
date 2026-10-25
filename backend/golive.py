@@ -21,6 +21,7 @@ import golive_pay as gp
 import learning
 from golive_ai import read_outcome
 from call_merge import conversation
+from ai_card import norm
 from call_questions import disclosure
 from calls import _copy_recording, NO_ANSWER_REASONS, RECORDING_WAIT
 from catalog import DEFAULT_ASSISTANT_NAME
@@ -218,7 +219,8 @@ async def process(call: dict, data: dict):
         ptz = gr.tz_for(person["phone_e164"], business.get("cell_phone_e164"))
         lines = conversation(data.get("transcript_object"))
         reason = data.get("disconnection_reason") or ""
-        upd = {"transcript_object": data.get("transcript_object") or [], "callback_at": None, "booked_slot": None}
+        upd = {"transcript_object": data.get("transcript_object") or [], "callback_at": None, "booked_slot": None,
+               "last_direction": call.get("direction") or "outbound"}
         if reason in NO_ANSWER_REASONS or not any(w == "OWNER" for w, _ in lines):
             upd.update(status="no_answer", outcome="no_answer",
                        summary="Reached voicemail." if reason == "voicemail_reached" else "No answer.")
@@ -228,8 +230,14 @@ async def process(call: dict, data: dict):
             upd.update(summary=res["summary"], outcome=res["outcome"])
             if gp.valid_email(res["email"]):
                 upd["email"] = person["email"] = gp.valid_email(res["email"])
+            tool_bk = await db.golive_bookings.find_one({"$or": [{"call_id": call["call_id"]}, {"retell_call_id": call.get("retell_call_id") or "-"}]}, {"_id": 0})
+            if call.get("direction") == "inbound" and person.get("consent_call") == call.get("retell_call_id") and person.get("consent"):
+                if norm(person.get("consent_quote") or "x") not in norm(" ".join(t for w, t in lines if w == "OWNER")):
+                    upd.update(consent=False, consent_quote=None)  # consent must be in the caller's own words
             if res["outcome"] == "dnc":
                 upd.update(status="dnc", dnc=True, dnc_at=now_iso())
+            elif tool_bk:  # booked during the call by the booking tool
+                upd.update(status="booked", booked_slot=tool_bk["slot"], outcome="booked")
             elif res["outcome"] == "booked":
                 card = await get_card(call["owner_id"], business["business_id"])
                 doc = await db.practice.find_one({"owner_id": call["owner_id"]}, {"_id": 0}) or {"runs": []}
@@ -265,7 +273,7 @@ async def process(call: dict, data: dict):
         upd["has_recording"] = bool(path)
         dur = data.get("duration_ms") or ((data.get("end_timestamp") or 0) - (data.get("start_timestamp") or 0))
         await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {
-            "active": False, "status": "done", "recording_path": path, "transcript_object": upd["transcript_object"],
+            "active": False, "inbound_open": False, "status": "done", "recording_path": path, "transcript_object": upd["transcript_object"],
             "outcome": upd["outcome"], "summary": upd["summary"], "ended_at": now_iso(), "disconnection_reason": reason,
             "duration_s": round(max(dur, 0) / 1000, 1), "person_name": person["name"]}})
         await db.golive_people.update_one({"person_id": person["person_id"]}, {"$set": upd})
@@ -273,7 +281,7 @@ async def process(call: dict, data: dict):
             asyncio.create_task(learning.grade_call(call["call_id"]))
     except Exception:
         logger.exception(f"Go Live outcome processing failed for {call['call_id']}")
-        await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {"active": False, "status": "failed"}})
+        await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {"active": False, "inbound_open": False, "status": "failed"}})
         await db.golive_people.update_one({"person_id": call["person_id"], "status": "calling"},
                                           {"$set": {"status": "failed", "summary": "Couldn't finish reading this call."}})
     finally:
@@ -298,6 +306,9 @@ async def _poll(call: dict):
 
 
 async def _tick():
+    for c in await db.golive_calls.find({"inbound_open": True, "simulated": False}, {"_id": 0}).to_list(200):
+        if c["call_id"] not in _busy:
+            asyncio.create_task(_poll(c))
     for c in await db.golive_calls.find({"active": True}, {"_id": 0}).to_list(500):
         if datetime.fromisoformat(c["created_at"]) < now() - STALE:
             await db.golive_calls.update_one({"call_id": c["call_id"]}, {"$set": {"active": False, "status": "failed", "error": "stale"}})

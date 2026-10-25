@@ -18,7 +18,7 @@ import practice_routes
 import golive
 import learning
 import demo_auth
-import demo_seed
+import inbound
 
 app = FastAPI(
     title="Booked API (AI salesperson for service businesses)",
@@ -29,7 +29,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning, demo_auth, inbound):
     app.include_router(module.router)
 
 
@@ -79,7 +79,7 @@ async def startup():
     _bg.add(asyncio.create_task(calls.call_worker()))
     _bg.add(asyncio.create_task(golive.golive_worker()))
     _bg.add(asyncio.create_task(golive.gp.pay_worker()))
-    demo_seed.start_background()
+    await demo_auth.ensure_demo_user()  # login only; no auto-seeding
     await db.payment_transactions.create_index("session_id", unique=True)
     await db.payment_transactions.create_index("owner_id")
     try:

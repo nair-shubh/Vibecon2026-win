@@ -8,6 +8,7 @@ import { AppHeader } from "../components/onboarding/Shell";
 import { AddPeople } from "../components/golive/AddPeople";
 import { PeopleList, Bookings } from "../components/golive/PeopleList";
 import { PaymentSettings } from "../components/golive/Payments";
+import { IncomingPanel } from "../components/golive/IncomingPanel";
 
 export default function GoLive() {
   const { user, logout } = useAuth();
@@ -48,6 +49,7 @@ export default function GoLive() {
                 </button>
               )}
             </div>
+            <IncomingPanel />
             <PaymentSettings payment={s.payment} suggestion={s.payment_suggestion} money={s.money} onDone={load} />
             <Bookings bookings={s.bookings} />
             <AddPeople onDone={load} assistantName={s.assistant_name} />
