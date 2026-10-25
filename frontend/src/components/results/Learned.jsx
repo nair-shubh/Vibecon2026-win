@@ -27,7 +27,7 @@ const LessonCard = ({ l, onChange }) => {
       </div>
       <div className="mt-2 flex flex-wrap gap-2 text-xs">
         <span className={`rounded-full px-2.5 py-0.5 font-semibold ${cls}`} data-testid={`learned-state-${l.lesson_id}`}>{label}</span>
-        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">From {l.source === "real_calls" ? "real calls" : "practice"}</span>
+        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">From {l.source === "real_calls" ? "real calls" : l.source === "overnight" ? "overnight practice" : "practice"}</span>
         {l.kept_version && <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-slate-600">Added in v{l.kept_version}</span>}
       </div>
       {l.citations?.length > 0 && <ul className="mt-3 space-y-2">{l.citations.map((c, i) => <Citation key={i} c={c} />)}</ul>}

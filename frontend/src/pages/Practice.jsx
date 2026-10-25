@@ -11,6 +11,17 @@ import { Lessons } from "../components/practice/Lessons";
 import { BookingChart } from "../components/practice/BookingChart";
 import { ReportCard, GoLive } from "../components/practice/DrivingTest";
 import { useReveal } from "../components/practice/useReveal";
+import { OvernightButton, useNightly } from "../components/results/Overnight";
+
+const OvernightPractice = () => {
+  const [s, load] = useNightly();
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-slate-200/80 bg-white p-5" data-testid="practice-overnight">
+      <p className="text-sm text-slate-600">Practice on look-alikes of your hardest real calls. This also runs by itself around 2am.</p>
+      <OvernightButton s={s} onStarted={load} />
+    </div>
+  );
+};
 
 const Action = ({ onClick, busy, testId, icon: Icon, children }) => (
   <button type="button" onClick={onClick} disabled={busy} data-testid={testId}
@@ -66,6 +77,7 @@ export default function Practice() {
         ) : <div className="flex flex-wrap items-center gap-3"><NextStep s={s} busy={busy} start={start} /></div>}
         <OpenTimes ot={s.open_times} />
         <BookingChart chart={s.chart} />
+        <OvernightPractice />
         <Lessons lessons={s.lessons} onLessons={(lessons) => setS((p) => ({ ...p, lessons }))} />
         {lastTest && <ReportCard run={lastTest} />}
         {[...s.runs].reverse().map((r) => (

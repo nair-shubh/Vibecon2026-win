@@ -184,7 +184,9 @@ async def execute_run(owner_id: str, ri: int, focus: str):
         card = await get_card(owner_id, business["business_id"])
         ot = await _open_times(doc, card)
         btype = doc.get("business_type")
-        if run["kind"] == "test":
+        if run.get("preset_customers"):
+            customers = run["preset_customers"]
+        elif run["kind"] == "test":
             btype, req, rest = await pa.generate_customers(card, business, TEST_SIZE, ["stop_contact", "price_shopper"], leads=True)
             customers = req + rest
         elif run["n"] <= PRACTICE_ROUNDS:
@@ -229,7 +231,8 @@ async def execute_run(owner_id: str, ri: int, focus: str):
             shown = await pc.safe_lessons(props, card)
             fields["lessons_dropped_unsafe"] = len(props) - len(shown)
             update["lessons"] = doc["lessons"] + [{"lesson_id": new_id("lsn"), "text": lsn["text"][:300], "step": lsn.get("step"),
-                                                   "round": run["n"], "status": "proposed", "source": "practice",
+                                                   "round": run["n"], "status": "proposed",
+                                                   "source": "overnight" if run["kind"] == "overnight" else "practice",
                                                    "created_at": now_iso()} for lsn in shown]
         fields.update(status="done", finished_at=now_iso(), duration_s=round(time.monotonic() - t0, 1))
         logger.info(f"PRACTICE_RUN owner={owner_id} kind={run['kind']} n={run['n']} duration_s={fields['duration_s']} "
@@ -271,14 +274,14 @@ async def _context(user: dict):
 
 
 def _public(doc: dict, business: dict, card: dict, ot: dict) -> dict:
-    practice = [r for r in doc["runs"] if r["kind"] != "test"]
+    practice = [r for r in doc["runs"] if r["kind"] not in ("test", "overnight")]
     done_practice = [r for r in practice if r["status"] == "done"]
     running = any(r["status"] == "running" for r in doc["runs"])
     tests = [r for r in doc["runs"] if r["kind"] == "test"]
     last_test = next((t for t in reversed(tests) if t["status"] == "done"), None)
     return {"assistant_name": business["assistant_name"], "business_name": business["business_name"],
             "card_confirmed": bool(card.get("confirmed_at")), "open_times": ot, "business_type": doc.get("business_type"),
-            "runs": doc["runs"], "lessons": [lsn for lsn in doc["lessons"] if lsn["status"] != "dropped"],
+            "runs": [r for r in doc["runs"] if r["kind"] != "overnight"], "lessons": [lsn for lsn in doc["lessons"] if lsn["status"] != "dropped"],
             "reminders": doc.get("reminders") or [], "running": running,
             "chart": [{"round": r["n"], "booked": r["booked"], "completed": r["completed"],
                        "rate": round(100 * r["booked"] / r["completed"]) if r["completed"] else 0} for r in done_practice],
@@ -299,7 +302,7 @@ async def _start(user: dict, kind: str) -> dict:
         raise HTTPException(status_code=400, detail="Confirm your card first")
     if any(r["status"] == "running" for r in doc["runs"]):
         raise HTTPException(status_code=409, detail="A round is already running")
-    practice = [r for r in doc["runs"] if r["kind"] != "test"]
+    practice = [r for r in doc["runs"] if r["kind"] not in ("test", "overnight")]
     done = [r for r in practice if r["status"] == "done"]
     focus = ""
     if kind == "test" and len(done) < PRACTICE_ROUNDS:

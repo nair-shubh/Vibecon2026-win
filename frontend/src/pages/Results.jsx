@@ -8,6 +8,7 @@ import { AppHeader } from "../components/onboarding/Shell";
 import { RateChart } from "../components/results/RateChart";
 import { Learned } from "../components/results/Learned";
 import { RecentCalls } from "../components/results/RecentCalls";
+import { OvernightCard } from "../components/results/Overnight";
 
 const usd = (n) => `$${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -44,6 +45,7 @@ export default function Results() {
           <p className="text-sm text-slate-500">Practice, then the driving test, then real calls in groups of 3. Dashed lines show where a lesson was kept.</p>
           <RateChart chart={r.chart} />
         </section>
+        <OvernightCard />
         <Learned lessons={r.lessons} playbook={r.playbook} learn={r.learn} assistant={r.assistant_name} onChange={load} />
         <RecentCalls calls={r.recent} />
       </main>

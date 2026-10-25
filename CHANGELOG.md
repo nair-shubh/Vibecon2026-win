@@ -1,5 +1,17 @@
 # Changelog
 
+## Nightly practice on hard calls (2026-10)
+- Around 2am in the owner's local time (from the area code), with catch-up after a missed night, plus a "Practice on
+  my hardest calls" button on Practice and Results. One run per business at a time; a restart releases the lock.
+- Picks up to 5 of the worst-graded real calls (outgoing + incoming): fewest steps passed, not booked first, then newest.
+  Needs 3+ graded real calls, otherwise "Not enough real calls yet".
+- Look-alike pretend customers (same objection, situation and point where the call was lost) are generated from scrubbed
+  call text. Names, phone numbers and emails are removed in code and forbidden in the prompt, and the generated customers
+  and chats are checked afterwards. They run with the current playbook through the same Practice engine, grader, fact
+  check and safety filter. Lessons come out marked "From overnight practice", waiting for keep/undo.
+- Results "Overnight" card: practiced N hard calls, booking rate X% (those real calls) → Y% (tonight's look-alikes), time
+  of the last run, and its conversations.
+
 ## Incoming calls (2026-10)
 - Ava answers the shared number. A signed inbound webhook looks up the caller (known customer → greeted by name, last
   call + booking, that business's card + kept lessons; same number at several businesses → the most recent call wins;

@@ -166,7 +166,7 @@ def effect(lsn: dict, answered: list) -> dict:
 def chart(doc: dict, answered: list, lessons: list) -> dict:
     pts = []
     for r in doc["runs"]:
-        if r["status"] != "done":
+        if r["status"] != "done" or r["kind"] == "overnight":
             continue
         if r["kind"] == "test":
             rep = r.get("report") or {}
