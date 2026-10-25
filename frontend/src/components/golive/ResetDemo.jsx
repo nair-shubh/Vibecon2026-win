@@ -8,7 +8,7 @@ export const ResetDemo = ({ onDone }) => {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button type="button" data-testid="reset-demo-button" className="inline-flex h-10 items-center gap-2 rounded-full border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <button type="button" data-testid="reset-demo-button" className="inline-flex h-10 items-center gap-2 rounded-lg border border-hairline px-4 text-sm font-semibold text-body hover:bg-soft">
           <RotateCcw className="h-4 w-4" /> Reset demo
         </button>
       </AlertDialogTrigger>

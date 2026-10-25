@@ -14,18 +14,18 @@ export const PlanStatus = ({ plan }) => {
       </span>
     );
   if (plan.status === "active")
-    return <span data-testid="plan-status" className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">{plan.label}</span>;
-  return <span data-testid="plan-status" className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">Not paid</span>;
+    return <span data-testid="plan-status" className="inline-flex rounded-lg border border-hairline bg-soft px-3 py-1 text-xs font-semibold text-ink">{plan.label}</span>;
+  return <span data-testid="plan-status" className="inline-flex rounded-lg border border-hairline bg-soft px-3 py-1 text-xs font-semibold text-body">Not paid</span>;
 };
 
 const PlanCard = ({ p, plan, busy, onPick }) => {
   const selected = plan.plan_id === p.id && ["paid", "active"].includes(plan.status);
   const cta = p.mode ? (selected ? "Paid" : `Pay ${p.label.split(" ")[0]}`) : selected ? "Selected" : "Choose this plan";
   return (
-    <div data-testid={`plan-card-${p.id}`} className={`lift flex flex-col rounded-2xl border p-5 ${selected ? "border-teal-600 bg-teal-50/50 ring-1 ring-teal-600" : "border-slate-200 bg-white hover:shadow-md"}`}>
-      <span className="w-fit rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">{BADGES[p.id]}</span>
-      <p className="mt-4 font-display text-2xl font-extrabold tracking-tight text-slate-900">{p.label}</p>
-      <p className="mt-1 flex-1 text-sm text-slate-500">{p.description}</p>
+    <div data-testid={`plan-card-${p.id}`} className={`lift flex flex-col rounded-panel border p-5 ${selected ? "border-teal-600 bg-soft ring-1 ring-teal-600" : "border-hairline bg-white "}`}>
+      <span className="w-fit rounded-full bg-fill px-2.5 py-0.5 text-xs font-medium text-body">{BADGES[p.id]}</span>
+      <p className="mt-4 font-display text-2xl font-medium tracking-tight text-ink">{p.label}</p>
+      <p className="mt-1 flex-1 text-sm text-body">{p.description}</p>
       {selected ? <div className="mt-5"><PlanStatus plan={plan} /></div> : (
         <PrimaryButton onClick={() => onPick(p.id)} loading={busy === p.id} disabled={!!busy} data-testid={`plan-select-${p.id}`} className="mt-5 sm:w-full">
           {p.mode && <CreditCard className="mr-2 h-4 w-4" />}{cta}
@@ -74,12 +74,12 @@ export const StepPlan = ({ business, plans, checking, onBusiness, onBack, onFini
       footer={<><GhostButton onClick={onBack} data-testid="plan-back-button">Back</GhostButton>
         <PrimaryButton onClick={finish} loading={finishing} disabled={!ready || checking} data-testid="finish-setup-button">Finish setup</PrimaryButton></>}>
       {checking && (
-        <div data-testid="payment-checking" className="mb-5 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+        <div data-testid="payment-checking" className="mb-5 flex items-center gap-2 rounded-lg border border-hairline bg-soft px-4 py-3 text-sm text-body">
           <Loader2 className="h-4 w-4 animate-spin" /> Checking your payment with Stripe...
         </div>
       )}
       {!checking && plan.status === "not_completed" && (
-        <div data-testid="payment-not-completed" className="mb-5 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div data-testid="payment-not-completed" className="mb-5 flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2 text-sm font-semibold text-amber-800"><AlertTriangle className="h-4 w-4" /> Payment not completed</span>
           <button type="button" onClick={() => pick(plan.plan_id)} disabled={!!busy} data-testid="payment-try-again-button"
             className="inline-flex items-center justify-center gap-1.5 rounded-full bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-700">

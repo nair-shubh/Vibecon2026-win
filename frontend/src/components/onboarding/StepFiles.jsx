@@ -15,16 +15,16 @@ const extOf = (name) => (name.includes(".") ? name.split(".").pop().toLowerCase(
 const FileRow = ({ f, onRemove, removing }) => {
   const Icon = ["png", "jpg", "jpeg", "webp", "heic"].includes(f.extension) ? ImageIcon : FileText;
   return (
-    <li data-testid={`file-item-${f.file_id}`} className="rise flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><Icon className="h-4 w-4" /></span>
+    <li data-testid={`file-item-${f.file_id}`} className="rise flex items-center gap-3 rounded-lg border border-hairline bg-white px-3 py-2.5">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-soft text-ink"><Icon className="h-4 w-4" /></span>
       <div className="min-w-0 flex-1">
-        <p data-testid="file-item-name" className="truncate text-sm font-medium text-slate-800">{f.original_filename}</p>
-        <p className="text-xs text-slate-500">{f.extension.toUpperCase()} · {formatBytes(f.size)}</p>
+        <p data-testid="file-item-name" className="truncate text-sm font-medium text-ink">{f.original_filename}</p>
+        <p className="text-xs text-body">{f.extension.toUpperCase()} · {formatBytes(f.size)}</p>
       </div>
       <a href={`${API}/files/${f.file_id}/download`} data-testid={`file-download-${f.file_id}`} aria-label="Download"
-        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"><Download className="h-4 w-4" /></a>
+        className="rounded-lg p-2 text-quiet transition-colors hover:bg-soft hover:text-body"><Download className="h-4 w-4" /></a>
       <button type="button" onClick={() => onRemove(f)} disabled={removing} data-testid={`file-remove-${f.file_id}`} aria-label={`Remove ${f.original_filename}`}
-        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600">
+        className="rounded-lg p-2 text-quiet transition-colors hover:bg-red-50 hover:text-red-600">
         {removing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
       </button>
     </li>
@@ -92,23 +92,23 @@ export const StepFiles = ({ files, onFiles, onBack, onNext }) => {
         onClick={() => input.current?.click()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files); }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-10 text-center transition-colors duration-150 ${
-          drag ? "border-teal-500 bg-teal-50" : "border-slate-300 bg-slate-50/70 hover:border-slate-400"}`}>
-        <UploadCloud className="h-8 w-8 text-teal-700" />
-        <p className="mt-3 text-sm font-semibold text-slate-800">Drop files here or tap to choose</p>
-        <p className="mt-1 text-xs text-slate-500">PDF, PNG, JPG, WEBP, HEIC, DOCX, TXT · up to 15 MB each · {files.length}/{MAX_FILES} files</p>
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-panel border-2 border-dashed px-4 py-10 text-center transition-colors duration-150 ${
+          drag ? "border-teal-500 bg-soft" : "border-hairline bg-soft hover:border-slate-400"}`}>
+        <UploadCloud className="h-8 w-8 text-ink" />
+        <p className="mt-3 text-sm font-semibold text-ink">Drop files here or tap to choose</p>
+        <p className="mt-1 text-xs text-body">PDF, PNG, JPG, WEBP, HEIC, DOCX, TXT · up to 15 MB each · {files.length}/{MAX_FILES} files</p>
         <input ref={input} type="file" multiple accept={ACCEPT} className="hidden" data-testid="file-input" onChange={(e) => handle(e.target.files)} />
       </div>
       {uploading && (
-        <div data-testid="file-uploading" className="mt-4 rounded-xl border border-slate-200 p-3">
-          <p className="truncate text-sm text-slate-700">Uploading {uploading.name}</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-teal-600 transition-[width]" style={{ width: `${uploading.pct}%` }} /></div>
+        <div data-testid="file-uploading" className="mt-4 rounded-lg border border-hairline p-3">
+          <p className="truncate text-sm text-body">Uploading {uploading.name}</p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill"><div className="h-full bg-ink transition-[width]" style={{ width: `${uploading.pct}%` }} /></div>
         </div>
       )}
       {errors.length > 0 && (
         <ul data-testid="file-upload-errors" className="mt-4 space-y-2">
           {errors.map((e, i) => (
-            <li key={i} data-testid={`file-error-${i}`} className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <li key={i} data-testid={`file-error-${i}`} className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /><span className="min-w-0 break-words"><strong className="font-semibold">{e.name}:</strong> {e.message}</span>
             </li>
           ))}

@@ -17,22 +17,22 @@ export const WelcomeCard = ({ onClose }) => {
   const ava = b?.assistant_name || "the assistant";
   const name = b?.business_name || "this business";
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-4 md:px-8">
-      <section data-testid="welcome-card" className="relative rounded-3xl border border-teal-200 bg-teal-50/70 p-5 sm:p-6">
-        <button type="button" onClick={onClose} aria-label="Dismiss welcome" data-testid="welcome-dismiss" className="absolute right-4 top-4 rounded-full p-1 text-slate-500 hover:bg-white">
+    <div className="mx-auto max-w-container px-4 pt-6 sm:px-6 lg:px-8">
+      <section data-testid="welcome-card" className="relative rounded-panel border border-hairline bg-soft p-5 sm:p-6">
+        <button type="button" onClick={onClose} aria-label="Dismiss welcome" data-testid="welcome-dismiss" className="absolute right-4 top-4 rounded-full p-1 text-body hover:bg-white">
           <X className="h-4 w-4" />
         </button>
-        <h2 className="font-display text-xl font-bold text-slate-900">Welcome to the demo</h2>
-        <p className="mt-1 text-sm text-slate-700" data-testid="welcome-what">{ava} is an AI phone assistant that learns {name}'s facts, practices, then calls customers who agreed and books them in.</p>
-        <ol className="mt-3 space-y-1 text-sm text-slate-700">
+        <h2 className="font-display text-xl font-medium text-ink">Welcome to the demo</h2>
+        <p className="mt-1 text-sm text-body" data-testid="welcome-what">{ava} is an AI phone assistant that learns {name}'s facts, practices, then calls customers who agreed and books them in.</p>
+        <ol className="mt-3 space-y-1 text-sm text-body">
           <li><strong>Teach:</strong> {ava} studied the website and built the business card.</li>
           <li><strong>Practice:</strong> {ava} practiced with pretend customers and passed a driving test.</li>
           <li><strong>Go Live:</strong> {ava} calls people who agreed to be contacted and books open times.</li>
         </ol>
-        <p className="mt-3 text-sm font-semibold text-slate-900" data-testid="welcome-try">Try it: Go Live → add your own name and number, tick the consent box, press Start, and your phone rings.</p>
+        <p className="mt-3 text-sm font-semibold text-ink" data-testid="welcome-try">Try it: Go Live → add your own name and number, tick the consent box, press Start, and your phone rings.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {LINKS.map(([to, label]) => (
-            <a key={to} href={to} data-testid={`welcome-link-${label.toLowerCase().replace(" ", "-")}`} className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-teal-800 hover:bg-teal-100">{label}</a>
+            <a key={to} href={to} data-testid={`welcome-link-${label.toLowerCase().replace(" ", "-")}`} className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-ink hover:bg-fill">{label}</a>
           ))}
         </div>
       </section>

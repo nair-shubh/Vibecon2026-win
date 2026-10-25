@@ -55,3 +55,10 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
 - P0 Phase 2: AI studies website + files -> draft business card (Claude via Universal key).
 - P1: Stripe webhook signature verification; remove seeded test tokens before go-live; dev reset endpoint.
 - P2: Subscription lifecycle (cancel/renew) handling, per-job metered billing once bookings exist, real voice samples (Retell mapping via voice preset id).
+- 2026-10-25 UI redesign (Cogent-like, enterprise-clean):
+  - Design system: Geist / Geist Mono, ink palette, 8/12px radius, no shadows, 1280px container.
+  - Landing page: dark hero, real demo preview, timeline, stats, one pricing plan, final CTA. New /terms and /privacy pages.
+  - App shell: sidebar / icon rail / bottom bar plus a Teach-Practice-Go Live progress bar. Card, Practice, Go Live and Results redesigned.
+  - GET /api/public/demo-preview: demo account only, read-only. Shows practice numbers until real calls exist.
+  - Shared chart uses P/X/T/R short ticks (max 8) with full names in the tooltip.
+

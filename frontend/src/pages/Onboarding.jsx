@@ -97,7 +97,7 @@ export default function Onboarding() {
   if (!state)
     return (
       <div data-testid="onboarding-loading" className="flex min-h-screen items-center justify-center bg-page">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
+        <Loader2 className="h-6 w-6 animate-spin text-quiet" />
       </div>
     );
 

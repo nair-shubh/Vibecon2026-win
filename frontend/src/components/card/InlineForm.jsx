@@ -38,11 +38,11 @@ export const InlineForm = ({ fields, initial = {}, onSave, onCancel, submitLabel
         {fields.map((f) => (
           <Input key={f.key} value={values[f.key]} placeholder={f.placeholder} aria-label={f.placeholder} autoFocus={f.autoFocus}
             data-testid={`${testPrefix}-${f.key}-input`} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
-            className={`h-10 rounded-lg border-slate-300 bg-white text-sm ${f.grow ? "sm:flex-[2]" : "sm:flex-1"}`} />
+            className={`h-10 rounded-lg border-hairline bg-white text-sm ${f.grow ? "sm:flex-[2]" : "sm:flex-1"}`} />
         ))}
       </div>
       <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" disabled={!ready || busy} data-testid={`${testPrefix}-save`} className="rounded-full bg-slate-900 px-4 text-white hover:bg-slate-800">
+        <Button type="submit" size="sm" disabled={!ready || busy} data-testid={`${testPrefix}-save`} variant="outline" className="rounded-lg border-hairline px-4 text-ink">
           {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}{submitLabel}
         </Button>
         {onCancel && <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testPrefix}-cancel`} className="rounded-full">Cancel</Button>}

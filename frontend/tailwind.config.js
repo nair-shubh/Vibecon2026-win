@@ -9,12 +9,25 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono"', 'ui-monospace', 'monospace'],
+      },
+      maxWidth: { container: '1280px' },
       borderRadius: {
+        panel: '12px',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)'
       },
       colors: {
+        ink: '#111112',
+        body: '#505761',
+        quiet: '#A8A8AE',
+        soft: '#F1F4F4',
+        night: '#171718',
+        hairline: '#E6E8EB',
+        fill: 'rgba(168,168,174,0.10)',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

@@ -83,17 +83,17 @@ export const StepDetails = ({ business, onBusiness, onSaveState, onNext }) => {
     <form onSubmit={submit} noValidate data-testid="details-form">
       <StepCard testId="step-details" eyebrow="Step 1" title="Tell us about your business"
         subtitle="The basics, so your assistant knows who it works for."
-        footer={<><span className="text-xs text-slate-400">You can change these later.</span>
+        footer={<><span className="text-xs text-quiet">You can change these later.</span>
           <PrimaryButton type="submit" loading={busy} data-testid="details-continue-button">Continue</PrimaryButton></>}>
         <div className="grid gap-5 sm:grid-cols-2">
           {FIELDS.map(({ key, label, placeholder, type, autoComplete, hint }) => (
             <div key={key}>
-              <Label htmlFor={key} className="text-sm font-semibold text-slate-800">{label}</Label>
+              <Label htmlFor={key} className="text-sm font-semibold text-ink">{label}</Label>
               <Input id={key} data-testid={`input-${key}`} type={type || "text"} value={form[key]} placeholder={placeholder}
                 autoComplete={autoComplete} aria-invalid={!!errors[key]} onChange={(e) => change(key, e.target.value)}
-                className={`mt-1.5 h-11 rounded-xl bg-white text-base ${errors[key] ? "border-red-400 focus-visible:ring-red-500" : "border-slate-300"}`} />
+                className={`mt-1.5 h-11 rounded-lg bg-white text-base ${errors[key] ? "border-red-400 focus-visible:ring-red-500" : "border-hairline"}`} />
               {errors[key] ? <FieldError id={`error-${key}`}>{errors[key]}</FieldError>
-                : hint && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>}
+                : hint && <p className="mt-1.5 text-xs text-body">{hint}</p>}
             </div>
           ))}
         </div>

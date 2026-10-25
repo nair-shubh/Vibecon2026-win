@@ -200,6 +200,37 @@ def _public_call(c: dict, tz) -> dict:
 
 @router.get("/results", summary="Results: real call numbers, booking-rate chart, what the assistant learned, recent calls")
 async def results(user=Depends(get_current_user)):
+    return await results_data(user)
+
+
+@router.get("/public/demo-preview", summary="Read-only landing-page preview: ONLY the demo account's Results display numbers")
+async def demo_preview():
+    import demo_auth
+    email = demo_auth.demo_email()
+    user = await db.users.find_one({"email": email, "is_demo": True}, {"_id": 0}) if email else None
+    biz = user and await db.businesses.find_one({"owner_id": user["user_id"]}, {"_id": 0, "onboarding_completed_at": 1})
+    if not biz or not biz.get("onboarding_completed_at"):
+        return {"available": False}
+    r = await results_data(user)
+    out = {"available": True, **{k: r[k] for k in ("assistant_name", "business_name", "stats", "chart")}, "mode": "real" if r["stats"]["calls"] else "practice"}
+    if out["mode"] == "practice":
+        doc = await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0, "runs": 1, "lessons": 1}) or {}
+        runs = [x for x in doc.get("runs", []) if x.get("status") == "done" and x["kind"] in ("practice", "focus", "test")]
+        test = next((x for x in reversed(runs) if x["kind"] == "test"), None)
+        rounds = [x for x in runs if x["kind"] != "test"]
+        convs = sum(len(x["conversations"]) for x in rounds)
+        if not runs:
+            return {"available": False}
+        out["practice"] = {
+            "test": {"booked": test["report"]["booked"], "total": test["report"]["total"], "passed": test["report"]["passed"]} if test else None,
+            "booking_rate": round(100 * sum(x.get("booked", 0) for x in rounds) / convs) if convs else None,
+            "mistakes": sum(len((c.get("grade") or {}).get("mistakes") or []) for x in runs for c in x["conversations"]),
+            "lessons_kept": sum(1 for lsn in doc.get("lessons", []) if lsn.get("status") == "kept"),
+        }
+    return out
+
+
+async def results_data(user: dict) -> dict:
     business = await get_business(user)
     doc = await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0}) or {"runs": [], "lessons": []}
     tz = gr.tz_for(business.get("cell_phone_e164"))

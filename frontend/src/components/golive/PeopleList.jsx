@@ -1,87 +1,127 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mic } from "lucide-react";
 import { toast } from "sonner";
 import { api, API, errMsg } from "../../lib/api";
 import { Transcript } from "../card/Transcript";
 import { BookingPayment } from "./Payments";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "../ui/sheet";
 
 const EmailEdit = ({ p, onChange }) => {
   const [v, setV] = useState(p.email || "");
   const save = () => v !== (p.email || "") && api.patch(`/golive/people/${p.person_id}`, { email: v }).then(onChange).catch((err) => toast.error(errMsg(err)));
   return (
     <input type="email" value={v} onChange={(e) => setV(e.target.value)} onBlur={save} placeholder="Email (optional)"
-      data-testid={`person-email-${p.person_id}`} className="mt-2 h-9 w-full max-w-xs rounded-lg border border-slate-200 px-3 text-sm" />
+      data-testid={`person-email-${p.person_id}`} className="h-10 w-full rounded-lg border border-hairline px-3 text-sm" />
   );
 };
 
 const STATUS = {
-  waiting: ["Waiting", "bg-slate-100 text-slate-700"], calling: ["Calling now…", "bg-teal-100 text-teal-800"],
-  no_answer: ["No answer", "bg-slate-100 text-slate-600"], not_interested: ["Not interested", "bg-slate-100 text-slate-600"],
-  dnc: ["Do Not Call", "bg-red-100 text-red-700"], failed: ["Couldn't call", "bg-amber-100 text-amber-800"],
-  called_in: ["Called in", "bg-indigo-50 text-indigo-800"],
+  waiting: "Waiting", calling: "Calling now…", no_answer: "No answer", not_interested: "Not interested",
+  dnc: "Do Not Call", failed: "Couldn't call", called_in: "Called in",
 };
 
 const statusOf = (p) => {
-  if (p.status === "booked") return [`Booked ${p.booked_label}`, "bg-emerald-100 text-emerald-800"];
-  if (p.status === "callback") return [`Call back ${p.callback_label || "later"}`, "bg-sky-100 text-sky-800"];
-  if (!p.consent && p.status === "waiting") return ["Not agreed yet", "bg-slate-50 text-slate-500"];
-  if (p.waiting_window) return ["Waiting until 8am their time", "bg-amber-50 text-amber-800"];
+  if (p.status === "booked") return `Booked ${p.booked_label}`;
+  if (p.status === "callback") return `Call back ${p.callback_label || "later"}`;
+  if (!p.consent && p.status === "waiting") return "Not agreed yet";
+  if (p.waiting_window) return "Waiting until 8am their time";
   return STATUS[p.status] || STATUS.waiting;
 };
 
-const Row = ({ p, onChange }) => {
-  const [label, cls] = statusOf(p);
+const Badge = ({ p }) => (
+  <span data-testid={`person-status-${p.person_id}`} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs ${p.status === "booked" ? "bg-ink text-white" : p.status === "dnc" ? "bg-red-50 text-red-700" : "bg-fill text-ink"}`}>
+    {p.status === "calling" && <Loader2 className="h-3 w-3 animate-spin" />}{statusOf(p)}
+  </span>
+);
+
+const Consent = ({ p, onChange }) => {
   const toggle = (e) => api.patch(`/golive/people/${p.person_id}`, { consent: e.target.checked }).then(onChange).catch((err) => toast.error(errMsg(err)));
-  return (
-    <li data-testid={`person-${p.person_id}`} className="rounded-2xl border border-slate-200 bg-white p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-semibold text-slate-900">{p.name} <span className="ml-1 text-sm font-normal text-slate-500">{p.phone_display}</span>
-            {p.source === "inbound" && <span className="ml-2 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800" data-testid={`called-in-${p.person_id}`}>Called in</span>}
-            {p.last_direction === "inbound" && <span className="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800" data-testid={`incoming-${p.person_id}`}>Incoming</span>}</p>
-          {p.note && <p className="text-sm text-slate-600 break-words">{p.note}</p>}
-          <EmailEdit key={p.email || ""} p={p} onChange={onChange} />
-        </div>
-        <span data-testid={`person-status-${p.person_id}`} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${cls}`}>
-          {p.status === "calling" && <Loader2 className="h-3 w-3 animate-spin" />}{label}
-        </span>
-      </div>
-      <label className={`mt-3 flex items-center gap-2 text-sm ${p.dnc ? "text-slate-400" : "text-slate-700"}`}>
-        <input type="checkbox" checked={p.consent} disabled={p.dnc} onChange={toggle} data-testid={`person-consent-${p.person_id}`} className="h-4 w-4 accent-teal-700" />
-        This person agreed to be contacted
-      </label>
-      {p.is_owner && (
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500" data-testid={`owner-test-${p.person_id}`}>
-          Your own number: any time of day, up to 10 test calls a day ({p.owner_calls_left} left today).
-          {p.consent && !p.dnc && !["waiting", "callback", "calling"].includes(p.status) && p.owner_calls_left > 0 && (
-            <button type="button" onClick={() => api.post(`/golive/people/${p.person_id}/again`).then(onChange).catch((err) => toast.error(errMsg(err)))}
-              data-testid={`call-me-again-${p.person_id}`} className="rounded-full border border-slate-300 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50">Call me again</button>
-          )}
-        </p>
+  return <input type="checkbox" checked={p.consent} disabled={p.dnc} onChange={toggle} onClick={(e) => e.stopPropagation()} aria-label="Agreed to be contacted" data-testid={`person-consent-${p.person_id}`} className="h-4 w-4 accent-black" />;
+};
+
+const Drawer = ({ p, onClose, onChange }) => (
+  <Sheet open={!!p} onOpenChange={(o) => !o && onClose()}>
+    <SheetContent data-testid="person-drawer" className="w-full overflow-y-auto border-hairline sm:max-w-lg">
+      {p && (
+        <>
+          <SheetHeader className="text-left">
+            <SheetTitle className="text-xl font-medium tracking-[-0.02em]">{p.name}</SheetTitle>
+            <SheetDescription>{p.phone_display}{p.note ? ` · ${p.note}` : ""}</SheetDescription>
+          </SheetHeader>
+          <div className="mt-6 space-y-6">
+            <div className="flex items-center justify-between gap-3"><Badge p={p} />
+              <label className="flex items-center gap-2 text-sm text-body"><Consent p={p} onChange={onChange} /> Agreed to be contacted</label></div>
+            <EmailEdit key={p.email || ""} p={p} onChange={onChange} />
+            {p.is_owner && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-body" data-testid={`owner-test-${p.person_id}`}>
+                Your own number: any time, up to 10 test calls a day ({p.owner_calls_left} left today).
+                {p.consent && !p.dnc && !["waiting", "callback", "calling"].includes(p.status) && p.owner_calls_left > 0 && (
+                  <button type="button" onClick={() => api.post(`/golive/people/${p.person_id}/again`).then(onChange).catch((err) => toast.error(errMsg(err)))}
+                    data-testid={`call-me-again-${p.person_id}`} className="btn btn-outline h-9 px-3 text-sm">Call me again</button>
+                )}
+              </div>
+            )}
+            {p.summary && <div><p className="eyebrow text-quiet">Summary</p><p data-testid={`person-summary-${p.person_id}`} className="mt-2 text-[15px] text-ink">{p.summary}</p></div>}
+            {p.grade?.steps && (
+              <div data-testid={`person-grade-${p.person_id}`}><p className="eyebrow text-quiet">Grade</p>
+                <ul className="mt-2 divide-y divide-hairline">{Object.entries(p.grade.steps).map(([k, v]) => (
+                  <li key={k} className="flex justify-between py-2 text-sm"><span className="text-body">{v.label || k}</span><span className={v.pass ? "text-ink" : "text-red-700"}>{v.pass ? "Pass" : "Miss"}</span></li>))}</ul>
+              </div>
+            )}
+            {p.has_recording && <audio controls preload="none" src={`${API}/golive/people/${p.person_id}/recording`} data-testid={`person-recording-${p.person_id}`} className="w-full" />}
+            {p.transcript_object?.length > 0 && <Transcript lines={p.transcript_object} testId={`person-transcript-${p.person_id}`} />}
+          </div>
+        </>
       )}
-      {p.summary && <p data-testid={`person-summary-${p.person_id}`} className="mt-2 text-sm text-slate-800 break-words">{p.summary}</p>}
-      {p.has_recording && <audio controls preload="none" src={`${API}/golive/people/${p.person_id}/recording`} data-testid={`person-recording-${p.person_id}`} className="mt-3 w-full" />}
-      {p.transcript_object?.length > 0 && <Transcript lines={p.transcript_object} testId={`person-transcript-${p.person_id}`} />}
-    </li>
+    </SheetContent>
+  </Sheet>
+);
+
+export const PeopleList = ({ people, onChange }) => {
+  const [openId, setOpenId] = useState(null);
+  const open = people.find((p) => p.person_id === openId);
+  return (
+    <section data-testid="people-list" className="overflow-hidden rounded-panel border border-hairline bg-white">
+      <div className="flex items-baseline justify-between border-b border-hairline px-5 py-4">
+        <h2 className="text-lg font-medium tracking-[-0.01em] text-ink">Customers</h2><span className="eyebrow text-quiet">{people.length}</span>
+      </div>
+      {people.length === 0 ? <p className="px-5 py-6 text-sm text-body" data-testid="people-empty">No one yet. Add yourself as a test customer to hear Ava.</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-left text-sm">
+            <thead><tr className="border-b border-hairline text-body">
+              {["Name", "Phone", "Consent", "Status", "Last outcome", "Recording"].map((h) => <th key={h} className="px-5 py-2.5 font-normal">{h}</th>)}
+            </tr></thead>
+            <tbody className="divide-y divide-hairline">
+              {people.map((p) => (
+                <tr key={p.person_id} data-testid={`person-${p.person_id}`} onClick={() => setOpenId(p.person_id)} className="cursor-pointer hover:bg-soft">
+                  <td className="px-5 py-3 text-ink">{p.name}{p.source === "inbound" && <span className="ml-2 text-xs text-body" data-testid={`called-in-${p.person_id}`}>Called in</span>}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-body">{p.phone_display}</td>
+                  <td className="px-5 py-3"><Consent p={p} onChange={onChange} /></td>
+                  <td className="px-5 py-3"><Badge p={p} /></td>
+                  <td className="max-w-[280px] truncate px-5 py-3 text-body">{p.summary || "–"}</td>
+                  <td className="px-5 py-3 text-body">{p.has_recording ? <Mic className="h-4 w-4" aria-label="Has recording" /> : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Drawer p={open} onClose={() => setOpenId(null)} onChange={onChange} />
+    </section>
   );
 };
 
-export const PeopleList = ({ people, onChange }) => (
-  <section data-testid="people-list">
-    <h3 className="mb-3 font-display text-lg font-bold text-slate-900">Customers ({people.length})</h3>
-    {people.length === 0 ? <p className="text-sm text-slate-500" data-testid="people-empty">No one yet. Add people above.</p>
-      : <ul className="space-y-3">{people.map((p) => <Row key={p.person_id} p={p} onChange={onChange} />)}</ul>}
-  </section>
-);
-
-export const Bookings = ({ bookings }) => (
-  <section data-testid="upcoming-bookings" className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6">
-    <h3 className="font-display text-lg font-bold text-slate-900">Upcoming bookings</h3>
-    {bookings.length === 0 ? <p className="mt-2 text-sm text-slate-500" data-testid="bookings-empty">No bookings yet.</p> : (
-      <ul className="mt-3 divide-y divide-slate-100">
+export const Bookings = ({ bookings, money }) => (
+  <section data-testid="upcoming-bookings" className="rounded-panel border border-hairline bg-white p-5">
+    <div className="flex items-baseline justify-between gap-3">
+      <h2 className="text-lg font-medium tracking-[-0.01em] text-ink">Upcoming bookings</h2>
+      {money && <span className="text-sm text-body" data-testid="bookings-money">${Number(money.total || 0).toLocaleString()} collected</span>}
+    </div>
+    {bookings.length === 0 ? <p className="mt-2 text-sm text-body" data-testid="bookings-empty">No bookings yet.</p> : (
+      <ul className="mt-2 divide-y divide-hairline">
         {bookings.map((b) => (
           <li key={b.booking_id} data-testid={`booking-${b.booking_id}`} className="flex flex-wrap items-baseline justify-between gap-2 py-3">
-            <div className="min-w-0"><p className="font-semibold text-slate-900">{b.label} · {b.name}</p>{b.note && <p className="text-sm text-slate-600 break-words">{b.note}</p>}</div>
+            <div className="min-w-0"><p className="text-[15px] text-ink">{b.label} · {b.name}</p>{b.note && <p className="text-sm text-body break-words">{b.note}</p>}</div>
             <BookingPayment b={b} />
           </li>
         ))}
