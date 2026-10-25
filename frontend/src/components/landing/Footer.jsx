@@ -1,4 +1,5 @@
 import { Logo } from "../Logo";
+import { BUILD_ID } from "../../buildId";
 
 export const FinalCta = ({ onStart }) => (
   <section data-testid="final-cta" className="section-y bg-black text-white">
@@ -19,9 +20,10 @@ export const Footer = () => (
         <Logo />
         <span className="text-sm text-quiet">Made for VibeCon SF 2026</span>
       </div>
-      <div className="flex gap-6 text-sm text-body">
+      <div className="flex items-center gap-6 text-sm text-body">
         <a href="/terms" data-testid="footer-terms-link" className="hover:text-ink">Terms</a>
         <a href="/privacy" data-testid="footer-privacy-link" className="hover:text-ink">Privacy</a>
+        <span className="font-mono text-[11px] text-quiet" data-testid="build-id">{BUILD_ID}</span>
       </div>
     </div>
   </footer>

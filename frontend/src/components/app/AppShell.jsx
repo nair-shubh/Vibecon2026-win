@@ -2,6 +2,7 @@ import { useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { IdCard, MessagesSquare, PhoneCall, BarChart3, Settings2, LogOut, Check, Lock } from "lucide-react";
 import { useNextStep, stepsFor } from "./nextStep";
+import { BUILD_ID } from "../../buildId";
 import { useAuth } from "../../context/AuthContext";
 import { Skeleton } from "../ui/skeleton";
 import { useWelcome, WelcomeCard } from "../onboarding/Welcome";
@@ -74,6 +75,7 @@ export const AppShell = ({ testId, children }) => {
         </div>
         {user?.is_demo && w.open && <WelcomeCard onClose={w.close} />}
         <main className="mx-auto max-w-container space-y-6 px-4 pb-16 pt-8 sm:px-6 lg:px-8">{children}</main>
+        <footer className="mx-auto max-w-container px-4 pb-6 sm:px-6 lg:px-8"><span className="font-mono text-[11px] text-quiet" data-testid="app-build-id">{BUILD_ID}</span></footer>
       </div>
     </div>
   );
