@@ -11,7 +11,7 @@ from business import get_business
 from card_store import get_card, new_id
 import business_kind
 import card_recheck
-from call_questions import build_questions, checkin_questions, CHECKIN_KINDS, opener, questions_text, card_summary, calls_summary, biz_label
+from call_questions import build_questions, open_count, checkin_questions, CHECKIN_KINDS, opener, questions_text, card_summary, calls_summary, biz_label
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
 import retell_client as rc
@@ -288,7 +288,9 @@ async def call_history(user=Depends(get_current_user)):
 @router.get("/calls/questions", summary="The current teaching-call question list (also used by 'Type it instead')")
 async def call_questions(user=Depends(get_current_user)):
     business = await get_business(user)
-    return {"questions": build_questions(await business_kind.ensure(user["user_id"], business))}
+    card = await business_kind.ensure(user["user_id"], business)
+    qs = build_questions(card)
+    return {"questions": qs, "more": max(open_count(card) - len(qs), 0)}
 
 
 @router.post("/calls/start", summary="'Call me now': place the teaching call (one active call per owner)")

@@ -156,7 +156,9 @@ async def run_conversation(ctx: dict, ri: int, ci: int, customer: dict, hooks: d
                         text += _plant_wrong_fact(card)
                     if i == 2 and ci == min(1, ctx["size"] - 1) and hooks.get("plant_bad_time"):
                         text += _plant_bad_time(ot)
-                messages.append({"role": role, "text": text or "…", "at": now_iso()})
+                if not text:
+                    text = "Thanks so much, talk soon!" if role == "assistant" else "Okay, thanks."
+                messages.append({"role": role, "text": text, "at": now_iso()})
                 await _save_conv(owner_id, ri, ci, {"messages": messages})
                 if role == "assistant" and (ended or last_turn):
                     break
@@ -382,7 +384,12 @@ async def practice_preview(user=Depends(get_current_user)):
 async def _start(user: dict, kind: str, extra: bool = False) -> dict:
     business, card, doc = await _context(user)
     if not card.get("confirmed_at"):
-        raise HTTPException(status_code=400, detail="Confirm your card first")
+        blocking = len(card["conflicts"]) + len(card.get("please_confirm") or [])
+        if blocking:
+            raise HTTPException(status_code=400, detail=f"Answer the {blocking} open question{'' if blocking == 1 else 's'} on your card first")
+        def confirm(c):
+            c["confirmed_at"] = now_iso()
+        card, _ = await card_store.mutate_card(user["user_id"], business["business_id"], confirm, unconfirm=False)
     if any(r["status"] == "running" for r in doc["runs"]):
         raise HTTPException(status_code=409, detail="A round is already running")
     practice = [r for r in doc["runs"] if r["kind"] not in ("test", "overnight")]

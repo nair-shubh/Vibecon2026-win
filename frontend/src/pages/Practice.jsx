@@ -52,7 +52,7 @@ export default function Practice() {
   }), [navigate]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (!s?.running) return undefined; const t = setInterval(load, 1000); return () => clearInterval(t); }, [s?.running, load]);
-  const [speed, setSpeed] = useState("1x");
+  const [speed, setSpeed] = useState("2x");
   const shown = useReveal(s?.runs, ff, speed === "2x" ? 500 : speed === "ff" ? 150 : 1000);
   const open = useOpenCount();
   const { step, refresh } = useNextStep(s ? { cardConfirmed: s.card_confirmed, roundsDone: s.next_round > 3 || s.can_test, passed: s.golive.enabled } : null);

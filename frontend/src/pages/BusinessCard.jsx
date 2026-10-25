@@ -86,6 +86,18 @@ export default function BusinessCard() {
   const studying = !!(run?.active || restarting);
   useStudyPolling(studying, run?.run_id, load, setRun, setRestarting);
   const onCard = (card) => setData((d) => ({ ...d, card }));
+  // One question list for the card, the call and "Type it instead"; refreshed whenever the card changes or the tab comes back.
+  const [qs, setQs] = useState(null);
+  const loadQuestions = useCallback(() => api.get("/calls/questions").then(({ data: q }) => setQs(q)).catch(() => {}), []);
+  const cardVersion = data?.card?.version;
+  const cardOpen = data ? data.card.conflicts.length + (data.card.please_confirm || []).length + data.card.missing.length : null;
+  const hasData = !!data;
+  useEffect(() => { if (hasData) loadQuestions(); }, [hasData, cardVersion, cardOpen, data?.card?.facts?.length, loadQuestions]);
+  useEffect(() => {
+    const back = () => { if (document.visibilityState === "visible") { load(); loadQuestions(); } };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [load, loadQuestions]);
   const { step, refresh } = useNextStep(data ? { cardConfirmed: !!data.card.confirmed_at } : null);
   const tc = useTeachingCall(load);
 
@@ -104,7 +116,7 @@ export default function BusinessCard() {
   if (!data) return <PageSkeleton testId="card-loading" />;
   const { card, sections, business } = data;
   const a = business.assistant_name;
-  const open = card.conflicts.length + (card.please_confirm || []).length + card.missing.length;
+  const open = qs ? qs.questions.length + (qs.more || 0) : card.conflicts.length + (card.please_confirm || []).length + card.missing.length;
   const blocking = card.conflicts.length + (card.please_confirm || []).length;
   return (
     <AppShell testId="card-page">
@@ -125,8 +137,8 @@ export default function BusinessCard() {
           </Hero>
           <RunNotices run={run} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-7"><NeedsAnswer card={card} onCard={onCard} /></div>
-            <div className="lg:col-span-5"><TeachingCall tc={tc} assistantName={a} onCard={onCard} /></div>
+            <div className="lg:col-span-7"><NeedsAnswer card={card} questions={qs?.questions} more={qs?.more || 0} onCard={onCard} /></div>
+            <div className="lg:col-span-5"><TeachingCall tc={tc} assistantName={a} onCard={(c) => { onCard(c); loadQuestions(); }} /></div>
           </div>
           <CardTiles groups={groupsFor(card, sections)} onCard={onCard} />
         </>

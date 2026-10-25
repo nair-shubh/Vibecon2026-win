@@ -6,7 +6,7 @@ from bs4 import BeautifulSoup
 from safe_fetch import safe_get, new_client, BlockedAddress, FetchError
 from core import logger
 
-MAX_PAGES = 15
+MAX_PAGES = 8
 MAX_PER_PREFIX = 2
 PAGE_TEXT_CAP = 20_000
 PAGE_TIMEOUT_S = 10

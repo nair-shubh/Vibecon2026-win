@@ -1,3 +1,4 @@
+import copy
 import uuid
 from fastapi import HTTPException
 from pymongo.errors import DuplicateKeyError
@@ -57,7 +58,10 @@ async def mutate_card(owner_id: str, business_id: str, fn, unconfirm: bool = Tru
     for _ in range(5):
         card = await get_card(owner_id, business_id)
         version = card["version"]
+        before = copy.deepcopy(card)
         result = fn(card)
+        if card == before:
+            return card, result  # nothing changed: keep the version, confirmation and any running practice round
         if unconfirm:
             card["confirmed_at"] = None
         card.update(version=version + 1, updated_at=now_iso())

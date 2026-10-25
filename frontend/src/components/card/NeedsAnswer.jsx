@@ -6,13 +6,19 @@ import { InlineForm, SaveError } from "./InlineForm";
 
 export const NEEDS_ANSWER_ID = "needs-answer";
 
-const itemsOf = (card) => [
-  ...card.conflicts.map((c) => ({ kind: "conflict", id: c.conflict_id, c })),
-  ...(card.please_confirm || []).map((p) => ({ kind: "confirm", id: p.pc_id, p })),
-  ...card.missing.map((m) => ({ kind: "missing", id: m.missing_id, m })),
-];
+// The same list, in the same order, as the teaching call and "Type it instead" (server: /calls/questions).
+const itemsOf = (card, questions) => (questions || []).map((q) => {
+  if (q.kind === "conflict") { const c = card.conflicts.find((x) => x.conflict_id === q.ref_id); return c && { kind: "conflict", id: c.conflict_id, c }; }
+  if (q.kind === "confirm") { const p = (card.please_confirm || []).find((x) => x.pc_id === q.ref_id); return p && { kind: "confirm", id: p.pc_id, p }; }
+  if (q.kind === "missing") { const m = card.missing.find((x) => x.missing_id === q.ref_id); return m && { kind: "missing", id: m.missing_id, m }; }
+  return { kind: "typed", id: q.qid, q };
+}).filter(Boolean);
 
-const question = (it) => (it.kind === "conflict" ? `Which ${it.c.label.toLowerCase()} is right?` : it.kind === "confirm" ? it.p.question || it.p.label : it.m.text);
+const question = (it) => (it.kind === "conflict" ? `Which ${it.c.label.toLowerCase()} is right?` : it.kind === "confirm" ? it.p.question || it.p.label
+  : it.kind === "typed" ? it.q.text : it.m.text);
+
+// "Ava heard" is only offered as an answer when it actually is one.
+const NOT_AN_ANSWER = /\b(said nothing|didn'?t (say|answer|mention|know)|did not|no answer|not sure|unclear|nothing about|not mentioned|skipped|no clear)\b/i;
 
 const Body = ({ it, onCard }) => {
   const [typing, setTyping] = useState(false);
@@ -43,8 +49,12 @@ const Body = ({ it, onCard }) => {
       </>
     );
   }
+  if (it.kind === "typed") {
+    const saveTyped = (v) => api.post("/calls/typed", { answers: [{ qid: it.q.qid, text: v.value.trim() }] }).then(({ data }) => onCard(data.card));
+    return <div className="mt-5"><InlineForm fields={[{ key: "value", placeholder: "Your answer", grow: true }]} onSave={saveTyped} testPrefix={`typed-fill-${it.id}`} /></div>;
+  }
   const path = it.kind === "confirm" ? `/card/please-confirm/${it.id}/resolve` : `/card/missing/${it.id}/fill`;
-  const heard = it.kind === "confirm" ? it.p.heard : null;
+  const heard = it.kind === "confirm" && it.p.heard && !NOT_AN_ANSWER.test(it.p.heard) ? it.p.heard : null;
   return (
     <>
       {heard && <p className="mt-3 text-lg text-body">Ava heard: <span className="text-ink" data-testid={`heard-${it.id}`}>{heard}</span></p>}
@@ -65,17 +75,18 @@ const Body = ({ it, onCard }) => {
   );
 };
 
-export const NeedsAnswer = ({ card, onCard }) => {
-  const items = itemsOf(card);
+export const NeedsAnswer = ({ card, questions, more = 0, onCard }) => {
+  const items = itemsOf(card, questions);
   const [i, setI] = useState(0);
   const at = items.length ? Math.min(i, items.length - 1) : 0;
   const it = items[at];
   return (
     <section id={NEEDS_ANSWER_ID} data-testid="needs-answer-panel" className="scroll-mt-6 rounded-panel border border-hairline bg-white p-6 sm:p-8">
-      {!it ? <p className="text-lg text-body" data-testid="needs-answer-empty">No questions left. Your card is complete.</p> : (
-        <div key={it.id} data-testid={`${it.kind === "conflict" ? "conflict" : it.kind === "confirm" ? "please-confirm" : "missing"}-${it.id}`}>
+      {!questions ? <p className="flex items-center gap-2 text-lg text-body"><Loader2 className="h-4 w-4 animate-spin" /> Loading questions…</p>
+        : !it ? <p className="text-lg text-body" data-testid="needs-answer-empty">No questions left. Your card is complete.</p> : (
+        <div key={it.id} data-testid={`${it.kind === "conflict" ? "conflict" : it.kind === "confirm" ? "please-confirm" : it.kind === "typed" ? "typed" : "missing"}-${it.id}`}>
           <div className="flex items-center justify-between gap-3">
-            <p className="eyebrow text-quiet" data-testid="needs-answer-count">Question {at + 1} of {items.length}</p>
+            <p className="eyebrow text-quiet" data-testid="needs-answer-count">Question {at + 1} of {items.length}{more > 0 ? ` · ${more} more after these` : ""}</p>
             {items.length > 1 && <button type="button" onClick={() => setI((at + 1) % items.length)} data-testid="question-skip" className="text-sm text-body hover:text-ink">Skip</button>}
           </div>
           <p className="mt-3 break-words text-[22px] leading-snug text-ink" data-testid="question-text">{question(it)}</p>

@@ -1,7 +1,10 @@
 from card_store import fkey
 from business_kind import applies, topic_of
 
-MAX_QUESTIONS = 10
+MAX_QUESTIONS = 5
+MAX_STANDARD = 1
+# Missing items most worth a phone question, most important first (anything else comes after).
+PRIORITY = ("prices", "fees", "hours", "service_area", "booking", "contact", "services", "policies")
 SKIP_MISSING_SECTIONS = {"faqs", "tone", "other"}
 STANDARD = [
     ("emergency", "fees", "Emergencies or after-hours work",
@@ -17,8 +20,8 @@ def _src(o: dict) -> str:
 
 
 def build_questions(card: dict) -> list:
-    """Conflicts, Please confirm, Missing, then the price/area check and 3 standard questions unless already covered. Max 10.
-    Owner-typed or call-learned values are never re-checked."""
+    """Conflicts, Please confirm, the most important Missing items, then the price/area check and at most one standard
+    question. Max 5 (about 2 minutes). Owner-typed or call-learned values are never re-checked."""
     covered = set(card.get("covered") or [])
     fixed, checks = [], []
     unverified = [f for f in card["facts"] if f["source_type"] not in ("owner", "call")]
@@ -34,7 +37,7 @@ def build_questions(card: dict) -> list:
     for kind, section, label, text in STANDARD:
         if kind not in covered and applies(card, topic_of(section, label)):
             fixed.append({"kind": kind, "section": section, "label": label, "text": text})
-    room = MAX_QUESTIONS - len(fixed) - len(checks)
+    fixed = fixed[:MAX_STANDARD]
     open_q = []
     for c in card["conflicts"]:
         opts = " or ".join(f"{o['value']} ({_src(o)})" for o in c["options"])
@@ -44,7 +47,8 @@ def build_questions(card: dict) -> list:
         heard = f' I heard "{p["heard"]}".' if p.get("heard") else ""
         open_q.append({"kind": "confirm", "ref_id": p["pc_id"], "section": p["section"], "label": p["label"], "quote": p.get("quote") or "",
                        "text": f"I wasn't sure about {p['label'].lower()}.{heard} What should I tell customers?"})
-    for m in card["missing"]:
+    rank = lambda m: PRIORITY.index(m["section"]) if m["section"] in PRIORITY else len(PRIORITY)  # noqa: E731
+    for m in sorted(card["missing"], key=rank):
         if m["section"] not in SKIP_MISSING_SECTIONS and applies(card, topic_of(m["section"], m["label"], m["text"])):
             open_q.append({"kind": "missing", "ref_id": m["missing_id"], "section": m["section"], "label": m["label"],
                            "text": f"{m['text']}. What should I tell customers about {m['label'].lower()}?"})
@@ -55,7 +59,7 @@ def build_questions(card: dict) -> list:
         if k not in taken:
             taken.add(k)
             unique.append(q)
-    questions = unique[:max(room, 0)] + checks + fixed
+    questions = (unique + checks + fixed)[:MAX_QUESTIONS]
     return [{**q, "qid": f"q{i + 1}", "key": fkey(q["section"], q["label"])} for i, q in enumerate(questions)]
 
 
@@ -97,7 +101,7 @@ def opener(assistant: str, business: str, callback: bool = False, topics: list |
     if topics:
         return line + (f" Welcome back. Last time we covered {join_words(topics)}. I just have {left} quick "
                        f"thing{'' if left == 1 else 's'} left. Is now a good time?")
-    return line + " Do you have about five minutes for a few quick questions?"
+    return line + " Do you have about two minutes for a few quick questions?"
 
 
 def card_summary(card: dict) -> str:
@@ -112,6 +116,14 @@ def calls_summary(history: list) -> str:
         out.append(f"- Call {c['number']} ({c['created_at'][:10]}): covered {join_words(c['topics']) if c.get('topics') else 'nothing'}."
                    f" Learned: {learned or 'nothing new'}.")
     return "\n".join(out) or "- None. This is the first teaching call."
+
+
+def open_count(card: dict) -> int:
+    """How many questions are still open in total (the call asks the first MAX_QUESTIONS of them)."""
+    covered = set(card.get("covered") or [])
+    missing = [m for m in card["missing"] if m["section"] not in SKIP_MISSING_SECTIONS and applies(card, topic_of(m["section"], m["label"], m["text"]))]
+    return len(card["conflicts"]) + len(card.get("please_confirm") or []) + len(missing) + sum(
+        k not in covered for k, *_ in STANDARD[:MAX_STANDARD])
 
 
 def questions_text(questions: list) -> str:

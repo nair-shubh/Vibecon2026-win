@@ -7,12 +7,13 @@ import { api, errMsg } from "../../lib/api";
 
 export const TypeItInstead = ({ onCard, onClose }) => {
   const [questions, setQuestions] = useState(null);
+  const [more, setMore] = useState(0);
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.get("/calls/questions").then(({ data }) => setQuestions(data.questions)).catch((e) => setError(errMsg(e)));
+    api.get("/calls/questions").then(({ data }) => { setQuestions(data.questions); setMore(data.more || 0); }).catch((e) => setError(errMsg(e)));
   }, []);
 
   const submit = async (e) => {
@@ -42,6 +43,7 @@ export const TypeItInstead = ({ onCard, onClose }) => {
             className="mt-1.5 rounded-lg border-hairline bg-white text-sm" placeholder="Your answer (leave blank to skip)" />
         </label>
       ))}
+      {more > 0 && <p className="text-sm text-body" data-testid="typed-more">{more} more after these.</p>}
       {error && <p data-testid="typed-error" className="text-sm font-medium text-red-600">{error}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" onClick={onClose} data-testid="typed-cancel" className="rounded-full">Cancel</Button>

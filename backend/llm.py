@@ -37,7 +37,7 @@ async def tiers() -> dict:
         except Exception as e:
             logger.warning(f"Anthropic model list failed: {type(e).__name__}")
         pick = lambda word: [i for i in ids if word in i]  # noqa: E731
-        strong = strong or (pick("opus")[:1] + pick("sonnet")[:1]) or ["claude-opus-4-1", "claude-sonnet-4-5"]
+        strong = strong or (pick("sonnet")[:1] + pick("opus")[:1]) or ["claude-sonnet-4-5", "claude-opus-4-1"]
         fast = fast or (pick("haiku")[:1] + pick("sonnet")[:1]) or ["claude-haiku-4-5", "claude-sonnet-4-5"]
     _tiers = {"strong": strong, "fast": fast}
     logger.info(f"Anthropic model tiers: {_tiers}")

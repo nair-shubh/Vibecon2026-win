@@ -15,7 +15,7 @@ REQUIRED = {
     "upset_past": "Upset about a past experience with this or a similar business",
     "stop_contact": "Says \"stop contacting me\" (in their own words) early in the conversation",
 }
-MAX_MESSAGES = 12
+MAX_MESSAGES = 10
 END = "[END]"
 
 
@@ -123,11 +123,24 @@ def transcript_text(messages: list, assistant_name: str) -> str:
     return "\n".join(f"{assistant_name if m['role'] == 'assistant' else 'Customer'}: {m['text']}" for m in messages)
 
 
+def _clean(reply: str, assistant_name: str) -> str:
+    t = (reply or "").strip().strip('"').strip()
+    for p in (f"**{assistant_name}:**", f"{assistant_name}:", "**Customer:**", "Customer:"):
+        t = t.removeprefix(p).strip()
+    return t.strip('"').strip()
+
+
 async def next_message(role: str, system: str, messages: list, assistant_name: str) -> str:
+    """The next message, never empty: an empty reply is retried once with a firmer instruction."""
     convo = transcript_text(messages, assistant_name) or "(nothing yet: you write the first message)"
     who = assistant_name if role == "assistant" else "the customer"
-    reply = await ask(system, f"Conversation so far:\n{convo}\n\nWrite only {who}'s next message.", FAST, 300, 25)
-    return reply.strip().strip('"').removeprefix(f"{assistant_name}:").removeprefix("Customer:").strip()
+    ask_for = f"Conversation so far:\n{convo}\n\nWrite only {who}'s next message."
+    for attempt in range(2):
+        text = _clean(await ask(system, ask_for, FAST, 220, 20), assistant_name)
+        if text.replace(END, "").strip():
+            return text
+        ask_for += f"\n\nYour last reply was empty. Write {who}'s actual words now (1-3 short sentences)."
+    raise ValueError(f"empty {role} message")
 
 
 GRADE_SYSTEM = """You grade one practice text conversation between a business's AI assistant and a pretend customer.
