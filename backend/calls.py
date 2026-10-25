@@ -10,7 +10,7 @@ from catalog import DEFAULT_ASSISTANT_NAME
 from business import get_business
 from card_store import get_card, new_id
 import business_kind
-from call_questions import build_questions, opener, questions_text, card_summary, calls_summary
+from call_questions import build_questions, opener, questions_text, card_summary, calls_summary, biz_label
 from call_merge import merge_answers, conversation
 from storage import put_object, get_object, APP_NAME
 import retell_client as rc
@@ -53,7 +53,7 @@ async def _variables(business: dict, questions: list, callback: bool) -> dict:
     history = await history_of(business["owner_id"])
     topics = (history[-1].get("topics") or [])[:4] if history else None
     return {"owner_first_name": first, "assistant_name": assistant, "business_name": business["business_name"],
-            "opener": opener(assistant, business["business_name"], callback, topics, len(questions)),
+            "opener": opener(assistant, biz_label(business), callback, topics, len(questions)),
             "questions": questions_text(questions), "card_summary": card_summary(card), "previous_calls": calls_summary(history)}
 
 

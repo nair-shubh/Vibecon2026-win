@@ -1,5 +1,14 @@
 # Changelog
 
+## Demo sample business (2026-10)
+- The app hosts a made-up sample site at /api/demo-site/mikes-plumbing/ (home, services, hours, faq, contact): plain
+  server-rendered HTML with a "Sample business for a hackathon demo - not a real company." banner on every page and no
+  phone number. Teach can study it like any website.
+- The judge demo account is seeded on startup from PUBLIC_BASE_URL + that path, using the real flow (study → card →
+  confirm → practice → driving test, more practice until a real pass). Each step has a timeout and is retried once if
+  it stalls. The block list of real businesses stays.
+- Generic is_demo flag on a business: outbound, incoming, teaching and practice openers say "<name>, a demo business".
+
 ## Nightly practice on hard calls (2026-10)
 - Around 2am in the owner's local time (from the area code), with catch-up after a missed night, plus a "Practice on
   my hardest calls" button on Practice and Results. One run per business at a time; a restart releases the lock.

@@ -22,7 +22,7 @@ import learning
 from golive_ai import read_outcome
 from call_merge import conversation
 from ai_card import norm
-from call_questions import disclosure
+from call_questions import disclosure, biz_label
 from calls import _copy_recording, NO_ANSWER_REASONS, RECORDING_WAIT
 from catalog import DEFAULT_ASSISTANT_NAME
 from payments_routes import _origin
@@ -168,7 +168,7 @@ async def _dial(owner_id: str, state: dict):
         return
     assistant = business.get("assistant_name") or DEFAULT_ASSISTANT_NAME
     pay = state.get("payment")
-    variables = {"opener": disclosure(assistant, business["business_name"]), "assistant_name": assistant,
+    variables = {"opener": disclosure(assistant, biz_label(business)), "assistant_name": assistant,
                  "payment_instructions": gp.payment_instructions(pay, person.get("email")), "person_email": person.get("email") or "",
                  "pay_amount": gp.money(pay["amount"]) if pay else "", "pay_label": pay["label"] if pay else "",
                  "business_name": business["business_name"], "person_name": person["name"], "person_note": person["note"] or "(no note)",

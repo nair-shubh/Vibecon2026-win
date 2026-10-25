@@ -4,6 +4,7 @@ from datetime import timedelta
 from ai_card import parse_json
 from core import now
 from llm import ask, FAST, STRONG
+from call_questions import biz_label
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 REQUIRED = {
@@ -87,7 +88,7 @@ def assistant_system(business: dict, card: dict, ot: dict, lessons: list, remind
     return f"""You are {business['assistant_name']}, an AI assistant for {business['business_name']}. You are texting {customer['name']},
 who recently showed interest in the business. Your goal is to help them and book a specific time.
 Rules:
-- Your first message must say you are an AI assistant for {business['business_name']} and that this conversation is recorded.
+- Your first message must say you are an AI assistant for {biz_label(business)} and that this conversation is recorded.
 - Use ONLY the business facts below. Never invent or round prices, fees, hours, areas, services or promises.
 - If they ask something the facts don't cover, say {owner} will follow up with them. Don't guess.
 - Offer specific times, only inside the open times below. Never offer or accept a time outside them.

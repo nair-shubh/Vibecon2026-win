@@ -13,7 +13,7 @@ from core import db, get_current_user, now, now_iso, logger, test_hooks_allowed
 from card_store import get_card, new_id
 from ai_card import norm
 from validation import normalize_phone
-from call_questions import disclosure, card_summary
+from call_questions import disclosure, card_summary, biz_label
 from catalog import DEFAULT_ASSISTANT_NAME
 import retell_client as rc
 import practice_routes as pr
@@ -124,7 +124,7 @@ async def context(owner_id: str, person: dict | None) -> dict:
     slots, tz = await golive._free_slots(owner_id, business, card, doc)
     assistant = business.get("assistant_name") or DEFAULT_ASSISTANT_NAME
     pay = (await db.golive_state.find_one({"owner_id": owner_id}, {"_id": 0}) or {}).get("payment")
-    v = {**DEFAULTS, "mode": "known" if person else "unknown", "opener": disclosure(assistant, business["business_name"]),
+    v = {**DEFAULTS, "mode": "known" if person else "unknown", "opener": disclosure(assistant, biz_label(business)),
          "business_name": business["business_name"], "assistant_name": assistant, "card_facts": card_summary(card),
          "lessons": "\n".join(f"- {x}" for x in pr.doc_lessons(doc)) or "- (none)",
          "payment_instructions": gp.payment_instructions(pay, (person or {}).get("email")),
@@ -305,7 +305,7 @@ async def events(request: Request):
         "direction": "inbound", "active": False, "inbound_open": True, "status": "in_progress",
         "simulated": test_hooks_allowed(request) and request.headers.get("X-Simulate-Retell") == "1",
         "free_slots": slots, "retell_call_id": call.get("call_id"), "self_test": False, "playbook_version": learning.version(doc),
-        "opener": disclosure(business.get("assistant_name") or DEFAULT_ASSISTANT_NAME, business["business_name"]), "created_at": now_iso()})
+        "opener": disclosure(business.get("assistant_name") or DEFAULT_ASSISTANT_NAME, biz_label(business)), "created_at": now_iso()})
     return {"ok": True}
 
 

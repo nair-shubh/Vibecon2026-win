@@ -63,6 +63,11 @@ def disclosure(assistant: str, business: str) -> str:
     return f"Hi, this is {assistant}, an AI assistant for {business}. This call is recorded."
 
 
+def biz_label(business: dict) -> str:
+    """Name used in the disclosure: demo businesses always say so."""
+    return f"{business['business_name']}, a demo business" if business.get("is_demo") else business["business_name"]
+
+
 def join_words(items: list) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
