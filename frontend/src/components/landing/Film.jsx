@@ -14,7 +14,7 @@ export const sceneProps = (i, ms) => [
 ][i];
 export const SCREENS = [CardScreen, PracticeScreen, TestScreen, GoLiveScreen];
 
-export const Tag = ({ children }) => <span className="pointer-events-none absolute right-3 top-11 z-10 rounded border border-[rgb(222,226,230)] bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[rgb(99,109,122)]">{children}</span>;
+export const Tag = ({ children, at = "right-3 top-11" }) => <span className={`pointer-events-none absolute ${at} z-10 rounded border border-[rgb(222,226,230)] bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[rgb(99,109,122)]`}>{children}</span>;
 
 export const ProductFilm = ({ preview }) => {
   const [ref, inView] = useInView(false, 0.25);

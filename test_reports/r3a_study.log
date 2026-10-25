@@ -1,0 +1,24 @@
+status=done model=claude-opus-5-5 duration=13.4s wall=14.1s
+   warn We couldn't read much from your website. You can add facts yourself.
+   done Read price_list.txt
+   done Read price_sheet.png
+   done Read scanned_prices.pdf
+   error We couldn't read broken.pdf
+   done Your business card is ready
+summary: {'files': [{'file_id': 'file_504a4bf8743a', 'name': 'broken.pdf', 'status': 'failed', 'reason': 'FileDataError'}, {'file_id': 'file_1bc492d91e6d', 'name': 'price_list.txt', 'status': 'ok', 'method': 'txt'}, {'file_id': 'file_2e102b0caa8d', 'name': 'scanned_prices.pdf', 'status': 'ok', 'method': 'pdf_vision'}, {'file_id': 'file_b5d476b59ea5', 'name': 'price_sheet.png', 'status': 'ok', 'method': 'image_vision'}], 'contacts': 0, 'facts': 6, 'conflicts': 0, 'missing': 9, 'dropped_ungrounded': 0, 'sources': 3} []
+facts=6 ungrounded=0
+  [fees] Service and diagnostic fee: $99  <file:price_list.txt>
+  [warranty] Labor warranty: 1 year on all labor  <file:price_list.txt>
+  [prices] Seasonal tune-up: $149  <file:price_sheet.png>
+  [fees] Same-day visit: $59  <file:price_sheet.png>
+  [prices] Annual inspection: $210  <file:scanned_prices.pdf>
+  [fees] Weekend rate: +$75  <file:scanned_prices.pdf>
+  MISSING service_area No service area listed
+  MISSING hours No opening or working hours listed
+  MISSING services No description of the services the business provides
+  MISSING fees No emergency fee listed
+  MISSING fees No cancellation fee listed
+  MISSING other No phone number, email or address listed
+  MISSING other No payment methods listed
+  MISSING faqs No FAQs listed
+  MISSING tone No tone or style described

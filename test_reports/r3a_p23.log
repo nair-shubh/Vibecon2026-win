@@ -1,0 +1,32 @@
+.s..FssF.s..................                                             [100%]
+=================================== FAILURES ===================================
+____________________ test_jrn60_simulated_start_idempotent _____________________
+
+    def test_jrn60_simulated_start_idempotent():
+        r1 = requests.post(f"{BASE}/calls/start", headers=SIM, timeout=15)
+>       assert r1.status_code == 200, r1.text
+E       AssertionError: {"detail":"All caught up. Nothing left to ask."}
+E       assert 409 == 200
+E        +  where 409 = <Response [409]>.status_code
+
+tests/test_phase3_calls.py:72: AssertionError
+______________________ test_jrn54_resolve_please_confirm _______________________
+
+    def test_jrn54_resolve_please_confirm():
+        card = _card()
+>       assert card["please_confirm"], "Need pending please_confirm items from e2e run"
+E       AssertionError: Need pending please_confirm items from e2e run
+E       assert []
+
+tests/test_phase3_calls.py:120: AssertionError
+=============================== warnings summary ===============================
+../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12
+  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_phase3_calls.py::test_jrn60_simulated_start_idempotent - As...
+FAILED tests/test_phase3_calls.py::test_jrn54_resolve_please_confirm - Assert...
+2 failed, 22 passed, 4 skipped, 1 warning in 14.43s
+DONE

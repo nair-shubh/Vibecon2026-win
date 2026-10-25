@@ -1,0 +1,26 @@
+bringing up nodes...
+bringing up nodes...
+
+..F.....                                                                 [100%]
+=================================== FAILURES ===================================
+_____________________ test_completed_call_merges_grounded ______________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_completed_call_merges_grounded():
+        c, _, _ = studied_owner("merge")
+        call = start(c); qs = call["questions"]
+        conf = next(q for q in qs if q["kind"] == "conflict")
+>       miss = next(q for q in qs if q["kind"] == "missing")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+e1_tests/test_tscheck_call_merge.py:8: StopIteration
+=============================== warnings summary ===============================
+e1_tests/test_tscheck_call_dropped.py::test_dropped_callback_remaining_only
+  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED e1_tests/test_tscheck_call_merge.py::test_completed_call_merges_grounded
+1 failed, 7 passed, 1 warning in 255.98s (0:04:15)

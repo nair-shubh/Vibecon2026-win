@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { Sidebar, Stepper, Hero, Panel } from "../../app/AppShell";
 import { CardTiles, GROUPS } from "../../card/CardSection";
 import { CallHero } from "../../card/TeachingCall";
@@ -24,7 +25,12 @@ export const examplePeople = (phase) => PEOPLE.map(([name, phone, note], i) => (
   booked_label: i === 0 ? "Tue 9am" : undefined, has_recording: false,
 }));
 
-const Screen = ({ active, business, children }) => (
+// Compact: phone-width render (no sidebar) for small viewports, where the app's own mobile layout applies.
+export const Compact = createContext(false);
+
+const Screen = ({ active, business, children }) => useContext(Compact) ? (
+  <main className="space-y-4 bg-white p-4 text-left" style={{ width: 390 }}>{children}</main>
+) : (
   <div className="flex min-h-[900px] bg-white text-left" style={{ width: 1280 }}>
     <Sidebar embed active={active} business={business} onLogout={noop} />
     <div className="min-w-0 flex-1">
@@ -101,18 +107,21 @@ export const GoLiveScreen = ({ data, phase = 0 }) => {
   );
 };
 
-export const ResultsScreen = ({ data, k = 1 }) => {
+export const KpiGrid = ({ data, k = 1, className = "grid-cols-4" }) => {
   const s = data?.stats;
-  const real = s && s.calls > 0;
-  const v = real ? [s.calls, s.booked, s.money.total, s.minutes] : [24, 9, 801, 96];
+  const v = s && s.calls > 0 ? [s.calls, s.booked, s.money.total, s.minutes] : [24, 9, 801, 96];
   return (
-    <Screen active="Results" business={data?.business_name}>
-      <Hero title="Results" text={`What ${data?.assistant_name || "Ava"}'s calls have done for ${data?.business_name || "your business"}.`} />
-      <div className="grid grid-cols-4 gap-px overflow-hidden rounded-panel border border-hairline bg-hairline">
-        <Kpi label="Calls" value={Math.round(v[0] * k)} /><Kpi label="Booked" value={Math.round(v[1] * k)} />
-        <Kpi label="Money collected" value={`$${Math.round(v[2] * k)}`} /><Kpi label="Minutes saved" value={Math.round(v[3] * k)} />
-      </div>
-      {data?.chart?.points?.length > 1 && <Panel title="Booking rate over time"><RateChart chart={data.chart} /></Panel>}
-    </Screen>
+    <div className={`grid gap-px overflow-hidden rounded-panel border border-hairline bg-hairline ${className}`}>
+      <Kpi label="Calls" value={Math.round(v[0] * k)} /><Kpi label="Booked" value={Math.round(v[1] * k)} />
+      <Kpi label="Money collected" value={`$${Math.round(v[2] * k)}`} /><Kpi label="Minutes saved" value={Math.round(v[3] * k)} />
+    </div>
   );
 };
+
+export const ResultsScreen = ({ data, k = 1 }) => (
+  <Screen active="Results" business={data?.business_name}>
+    <Hero title="Results" text={`What ${data?.assistant_name || "Ava"}'s calls have done for ${data?.business_name || "your business"}.`} />
+    <KpiGrid data={data} k={k} />
+    {data?.chart?.points?.length > 1 && <Panel title="Booking rate over time"><RateChart chart={data.chart} /></Panel>}
+  </Screen>
+);

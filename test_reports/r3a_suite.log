@@ -1,0 +1,179 @@
+bringing up nodes...
+bringing up nodes...
+
+..........................F.FF..F.F......FFsF.F.sFF..............s.....  [100%]
+=================================== FAILURES ===================================
+____________________________ test_call1_hours_saved ____________________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_call1_hours_saved():
+        h = S["hours_after_1"]
+>       assert h and h[0]["source_type"] == "call" and "8" in h[0]["value"] and "6" in h[0]["value"], h
+E       AssertionError: []
+E       assert ([])
+
+tests/test_round3a_calls.py:116: AssertionError
+_______________ test_jrn70_call2_skips_answered_and_has_context ________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn70_call2_skips_answered_and_has_context():
+        qs = S["c2_start"]["questions"]
+>       assert [q["label"] for q in qs] == ["Warranty"], qs
+E       AssertionError: [{'kind': 'confirm', 'ref_id': 'pc_c4ff1f7704d5', 'section': 'hours', 'label': 'Working hours', ...}, {'kind': 'missing', 'ref_id': 'miss_b49242c40ead', 'section': 'warranty', 'label': 'Warranty', ...}]
+E       assert ['Working hours', 'Warranty'] == ['Warranty']
+E         
+E         At index 0 diff: 'Working hours' != 'Warranty'
+E         Left contains one more item: 'Warranty'
+E         Use -v to get more diff
+
+tests/test_round3a_calls.py:122: AssertionError
+________________ test_jrn71_opener_disclosure_then_welcome_back ________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn71_opener_disclosure_then_welcome_back():
+        o = S["c2_start"]["opener"]
+        assert o.startswith(FIRST + " Welcome back. Last time we covered "), o
+>       assert "I just have 1 quick thing left." in o
+E       AssertionError: assert 'I just have 1 quick thing left.' in 'Hi, this is Ava, an AI assistant for Brightside Cleaning. This call is recorded. Welcome back. Last time we covered trip fee, working hours, main prices and service area. I just have 2 quick things left. Is now a good time?'
+
+tests/test_round3a_calls.py:131: AssertionError
+_____________________ test_jrn74_history_keeps_both_calls ______________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn74_history_keeps_both_calls():
+        card = _card()
+>       assert _hours(card) and _hours(card)[0]["fact_id"] == S["hours_after_1"][0]["fact_id"]
+E       AssertionError: assert ([])
+E        +  where [] = _hours({'card_id': 'card_638679237242', 'owner_id': 'user_testownerb', 'business_id': 'biz_161383a780bd', 'dismissed': [{'key': 'fees|trip fee', 'value': '$49'}], ...})
+
+tests/test_round3a_calls.py:153: AssertionError
+_________________ test_jrn76_unmentioned_call1_fact_unchanged __________________
+[gw1] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn76_unmentioned_call1_fact_unchanged():
+>       after = [f for f in _card()["facts"] if f["fact_id"] == S["hours_after_1"][0]["fact_id"]]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_round3a_calls.py:179: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <list_iterator object at 0xfea44ce6bbe0>
+
+>   after = [f for f in _card()["facts"] if f["fact_id"] == S["hours_after_1"][0]["fact_id"]]
+                                                            ^^^^^^^^^^^^^^^^^^^^^
+E   IndexError: list index out of range
+
+tests/test_round3a_calls.py:179: IndexError
+____________________ test_returning_owner_sees_saved_state _____________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_returning_owner_sees_saved_state():
+        r = requests.get(f"{API}/onboarding", headers=hdr(A_TOKEN), timeout=10).json()
+>       assert r["business"]["business_name"] == "Mike's Plumbing"
+E       assert '' == "Mike's Plumbing"
+E         
+E         - Mike's Plumbing
+
+tests/test_phase1.py:284: AssertionError
+_______________________ test_jrn65_cross_owner_isolation _______________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn65_cross_owner_isolation():
+        # Any existing B call: fetch latest
+        latest = requests.get(f"{BASE}/calls/state", headers=HB, timeout=10).json()["latest"]
+>       assert latest and latest.get("call_id"), "owner B should have at least one call from the e2e run"
+E       AssertionError: owner B should have at least one call from the e2e run
+E       assert (None)
+
+tests/test_phase3_calls.py:24: AssertionError
+___________________________ test_req105_opener_exact ___________________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_req105_opener_exact():
+        import sys
+        sys.path.insert(0, "/app/backend")
+        from call_questions import opener
+        from calls import _variables
+        first = "Hi, this is Ava, an AI assistant for Acme Co. This call is recorded."
+        assert opener("Ava", "Acme Co") == first + " Do you have about five minutes for a few quick questions?"
+        cb = opener("Ava", "Acme Co", callback=True)
+        assert cb.startswith(first + " Sorry we got cut off.")
+        v = _variables({"owner_name": "Dana Smith", "assistant_name": "", "business_name": "Acme Co"}, [], False)
+>       assert v["opener"].startswith(first) and "Dana" not in v["opener"] and "so I can learn" not in v["opener"]
+               ^^^^^^^^^^^
+E       TypeError: 'coroutine' object is not subscriptable
+
+tests/test_phase3_calls.py:60: TypeError
+____________________ test_jrn60_simulated_start_idempotent _____________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn60_simulated_start_idempotent():
+        r1 = requests.post(f"{BASE}/calls/start", headers=SIM, timeout=15)
+>       assert r1.status_code == 200, r1.text
+E       AssertionError: {"detail":"Please finish setup first"}
+E       assert 400 == 200
+E        +  where 400 = <Response [400]>.status_code
+
+tests/test_phase3_calls.py:74: AssertionError
+______________________ test_jrn54_resolve_please_confirm _______________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn54_resolve_please_confirm():
+        card = _card()
+>       assert card["please_confirm"], "Need pending please_confirm items from e2e run"
+E       AssertionError: Need pending please_confirm items from e2e run
+E       assert []
+
+tests/test_phase3_calls.py:120: AssertionError
+____________________ test_jrn64_confirm_and_edit_unconfirms ____________________
+[gw0] linux -- Python 3.11.17 /root/.venv/bin/python
+
+    def test_jrn64_confirm_and_edit_unconfirms():
+        card = _card()
+        # Resolve any remaining pc
+        for pc in list(card["please_confirm"]):
+            r = requests.post(f"{BASE}/card/please-confirm/{pc['pc_id']}/resolve",
+                              headers=HB, json={"value": "Confirmed value for test"}, timeout=15)
+            assert r.status_code == 200
+        # Any conflicts? pick-option to resolve
+        card = _card()
+        for cf in list(card["conflicts"]):
+            opt = cf["options"][0]
+            r = requests.post(f"{BASE}/card/conflicts/{cf['conflict_id']}/pick",
+                              headers=HB, json={"option_id": opt.get("option_id")}, timeout=15)
+            # Not all backends may expose pick route the same; log & continue
+            if r.status_code not in (200, 204):
+                pytest.skip(f"conflicts/pick not available ({r.status_code})")
+        card = _card()
+        assert not card["please_confirm"] and not card["conflicts"]
+        # Confirm
+        r = requests.post(f"{BASE}/card/confirm", headers=HB, timeout=15)
+        assert r.status_code == 200, r.text
+        confirmed = r.json()["card"]
+        assert confirmed.get("confirmed_at")
+        # Edit a fact -> should un-confirm
+>       fact = next(f for f in confirmed["facts"] if f["source_type"] in ("owner", "website", "file", "call"))
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+tests/test_phase3_calls.py:159: StopIteration
+=============================== warnings summary ===============================
+../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12
+../../root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12
+  /root/.venv/lib/python3.11/site-packages/starlette/formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_round3a_calls.py::test_call1_hours_saved - AssertionError: []
+FAILED tests/test_round3a_calls.py::test_jrn70_call2_skips_answered_and_has_context
+FAILED tests/test_round3a_calls.py::test_jrn71_opener_disclosure_then_welcome_back
+FAILED tests/test_round3a_calls.py::test_jrn74_history_keeps_both_calls - Ass...
+FAILED tests/test_round3a_calls.py::test_jrn76_unmentioned_call1_fact_unchanged
+FAILED tests/test_phase1.py::test_returning_owner_sees_saved_state - assert '...
+FAILED tests/test_phase3_calls.py::test_jrn65_cross_owner_isolation - Asserti...
+FAILED tests/test_phase3_calls.py::test_req105_opener_exact - TypeError: 'cor...
+FAILED tests/test_phase3_calls.py::test_jrn60_simulated_start_idempotent - As...
+FAILED tests/test_phase3_calls.py::test_jrn54_resolve_please_confirm - Assert...
+FAILED tests/test_phase3_calls.py::test_jrn64_confirm_and_edit_unconfirms - S...
+11 failed, 57 passed, 3 skipped, 2 warnings in 20.31s

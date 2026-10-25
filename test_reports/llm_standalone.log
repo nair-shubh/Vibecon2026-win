@@ -1,0 +1,4 @@
+[92m09:15:04 - LiteLLM:INFO[0m: utils.py:3427 - 
+LiteLLM completion() model= claude-opus-5-5; provider = openai
+2026-10-25 09:15:04,605 - LiteLLM - INFO - 
+LiteLLM completion() model= claude-opus-5-5; provider = openai

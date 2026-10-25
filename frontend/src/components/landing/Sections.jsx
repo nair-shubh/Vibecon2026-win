@@ -3,16 +3,16 @@ import { Bot, UserCheck, Clock, Ban, BadgeDollarSign } from "lucide-react";
 import { Mono, useLoop } from "./kit";
 import { Reveal } from "./Reveal";
 import { AppWindow, IPhone } from "./showcase/Frames";
-import { ResultsScreen, examplePeople } from "./showcase/Screens";
+import { ResultsScreen, KpiGrid, Compact, examplePeople } from "./showcase/Screens";
 import { SCREENS, sceneProps, Tag } from "./Film";
 import { LiveCall } from "../golive/Live";
 import { LatestRealCall } from "../results/LatestRealCall";
 import { NAMES, useRotatingName } from "./RotatingName";
 
 const STEPS = [
-  ["01", "Teach", "Ava reads your website and files, then calls you to fill the gaps.", { x: 240, y: 100, zoom: 1.23, h: 480 }],
-  ["02", "Practice", "She practises on pretend customers in a simulator. Nobody real is called.", { x: 240, y: 280, zoom: 1.23, h: 800 }],
-  ["03", "Driving test", "Ten pretend customers. She has to pass before Go Live unlocks.", { x: 240, y: 280, zoom: 1.23, h: 820 }],
+  ["01", "Teach", "Ava reads your website and files, then calls you to fill the gaps.", { x: 240, y: 84, zoom: 1.23, h: 420, fade: false }],
+  ["02", "Practice", "She practises on pretend customers in a simulator. Nobody real is called.", { x: 240, y: 312, zoom: 1.23, h: 800 }],
+  ["03", "Driving test", "Ten pretend customers. She has to pass before Go Live unlocks.", { x: 240, y: 280, zoom: 1.23, h: 900, fade: false }],
   ["04", "Go Live", "She calls people who agreed, books the job and sends a payment link.", { x: 240, y: 100, zoom: 1.23, h: 700 }],
 ];
 
@@ -23,13 +23,21 @@ const Head = ({ eyebrow, title }) => (
   </Reveal>
 );
 
-const Shot = ({ i, data, focus }) => {
+// Phone-width crops: y = logical offset, h = visible height at 390px.
+const MOBILE = [{ y: 0, h: 800 }, { y: 300, h: 1240 }, { y: 0, h: 760 }, { y: 0, h: 760 }];
+
+const Shot = ({ i, data, focus, mobile }) => {
   const [ref, ms] = useLoop(6500, 0.2);
   const S = SCREENS[i];
+  const m = MOBILE[i];
   return (
     <div ref={ref} className="relative w-full">
       {i === 3 && <Tag>Example</Tag>}
-      <AppWindow label={`Booked app: ${STEPS[i][1]} screen`} height={focus.h} focus={focus}><S data={data} {...sceneProps(i, ms)} /></AppWindow>
+      {mobile ? (
+        <Compact.Provider value><AppWindow label={`Booked app: ${STEPS[i][1]} screen`} width={390} height={m.h} focus={{ x: 0, y: m.y, zoom: 1 }}><S data={data} {...sceneProps(i, ms)} /></AppWindow></Compact.Provider>
+      ) : (
+        <AppWindow label={`Booked app: ${STEPS[i][1]} screen`} height={focus.h} focus={focus} fade={focus.fade ?? true}><S data={data} {...sceneProps(i, ms)} /></AppWindow>
+      )}
     </div>
   );
 };
@@ -55,7 +63,7 @@ export const Story = ({ data }) => {
                   <h3 className={`mt-3 text-balance text-[28px] tracking-[-0.03em] text-[rgb(17,17,18)] md:text-[34px] ${active === i ? "font-medium" : "font-normal"}`}>{title}</h3>
                   <p className="mt-3 max-w-[340px] text-[16px] leading-relaxed text-[rgb(80,87,97)]">{text}</p>
                 </div>
-                <div className="mt-6 lg:hidden"><Shot i={i} data={data} focus={focus} /></div>
+                <div className="mt-6 lg:hidden"><Shot i={i} data={data} focus={focus} mobile /></div>
               </div>
             ))}
           </div>
@@ -103,7 +111,13 @@ const CallbackPhone = () => {
 
 const Kpis = ({ data }) => {
   const [ref, ms] = useLoop(9000, 0.2);
-  return <div ref={ref} className="relative -mb-px -mr-px pl-6">{!(data?.stats?.calls > 0) && <Tag>Example</Tag>}<AppWindow label="Results numbers" chrome={false} height={230} focus={{ x: 240, y: 300, zoom: 1.23 }}><ResultsScreen data={data} k={Math.min(1, ms / 1800)} /></AppWindow></div>;
+  const k = Math.min(1, ms / 1800);
+  return (
+    <div ref={ref} className="relative px-6 pb-6 pt-8 md:pt-0">
+      {!(data?.stats?.calls > 0) && <Tag at="right-6 top-0 md:-top-[3.25rem]">Example</Tag>}
+      <div role="img" aria-label="Results numbers"><div aria-hidden className="pointer-events-none select-none"><KpiGrid data={data} k={k} className="grid-cols-2 md:grid-cols-4" /></div></div>
+    </div>
+  );
 };
 
 export const Bento = ({ data }) => {
