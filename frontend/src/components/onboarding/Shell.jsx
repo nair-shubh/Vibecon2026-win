@@ -42,10 +42,22 @@ const SaveIndicator = ({ state }) => {
   return <span data-testid="save-indicator" className="text-xs text-slate-400">Progress saves automatically</span>;
 };
 
-export const AppHeader = ({ email, saveState, onLogout }) => (
+const NAV = [["/card", "Card"], ["/practice", "Practice"], ["/golive", "Go Live"], ["/results", "Results"]];
+
+export const AppHeader = ({ email, saveState, onLogout, nav }) => (
   <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/85 backdrop-blur-md">
     <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8">
-      <Logo />
+      <div className="flex min-w-0 items-center gap-4 md:gap-6">
+        <Logo />
+        {nav && (
+          <nav className="flex gap-1 overflow-x-auto" data-testid="main-nav">
+            {NAV.map(([to, label]) => (
+              <a key={to} href={to} data-testid={`nav-${label.toLowerCase().replace(" ", "-")}`}
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${window.location.pathname === to ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</a>
+            ))}
+          </nav>
+        )}
+      </div>
       <div className="flex items-center gap-3 md:gap-5">
         {saveState && <SaveIndicator state={saveState} />}
         <span data-testid="header-user-email" className="hidden text-sm text-slate-500 md:inline">{email}</span>

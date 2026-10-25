@@ -17,6 +17,7 @@ import practice_routes as pr
 import practice_ai as pa
 import golive_rules as gr
 import golive_pay as gp
+import learning
 from golive_ai import read_outcome
 from call_merge import conversation
 from call_questions import disclosure
@@ -115,7 +116,9 @@ def _public_person(p: dict, at: datetime, owner_e164: str | None) -> dict:
     out["callback_label"] = (datetime.fromisoformat(p["callback_at"]).astimezone(tz).strftime("%a %-I%p").replace("AM", "am").replace("PM", "pm")
                              if p.get("callback_at") else None)
     eligible = p["consent"] and not p["dnc"] and p["status"] in ("waiting", "callback")
-    out["waiting_window"] = bool(eligible and at.astimezone(tz).hour not in range(gr.WINDOW_START, gr.WINDOW_END))
+    out["is_owner"] = gr.is_owner_row(p, owner_e164)
+    out["owner_calls_left"] = gr.OWNER_DAILY_CAP - gr.owner_calls_today(p, at, tz) if out["is_owner"] else None
+    out["waiting_window"] = bool(eligible and not out["is_owner"] and at.astimezone(tz).hour not in range(gr.WINDOW_START, gr.WINDOW_END))
     return out
 
 
@@ -126,7 +129,7 @@ async def _eligible(owner_id: str, owner_e164: str | None) -> Optional[dict]:
                                          {"_id": 0}).sort("created_at", 1).to_list(5000):
         if p.get("next_call_at") and p["next_call_at"] > at.isoformat():
             continue
-        if gr.can_call_now(at, gr.tz_for(p["phone_e164"], owner_e164), p.get("last_call_day")):
+        if gr.may_call(p, owner_e164, at):
             return p
     return None
 
@@ -143,18 +146,21 @@ async def _dial(owner_id: str, state: dict):
         return
     slots, owner_tz = await _free_slots(owner_id, business, card, doc)
     ptz = gr.tz_for(person["phone_e164"], business.get("cell_phone_e164"))
+    self_test = gr.is_owner_row(person, business.get("cell_phone_e164"))
+    pb_v = learning.version(doc)
     call = {"call_id": new_id("gl"), "owner_id": owner_id, "business_id": business["business_id"], "person_id": person["person_id"],
             "active": True, "status": "dialing", "simulated": state.get("simulated", False), "free_slots": slots,
-            "retell_call_id": None, "created_at": now_iso()}
+            "retell_call_id": None, "self_test": self_test, "playbook_version": pb_v, "created_at": now_iso()}
     try:
         await db.golive_calls.insert_one(dict(call))
     except DuplicateKeyError:
         return
     # consent/DNC re-checked atomically right before dialing (enforced here, not just in the UI)
+    today = now().astimezone(ptz).date().isoformat()
+    counts = {"owner_day": today, "owner_count": gr.owner_calls_today(person, now(), ptz) + 1} if self_test else {}
     claimed = await db.golive_people.find_one_and_update(
         {"person_id": person["person_id"], "consent": True, "dnc": False, "status": {"$in": ["waiting", "callback"]}},
-        {"$set": {"status": "calling", "last_call_day": now().astimezone(ptz).date().isoformat(), "last_call_id": call["call_id"],
-                  "next_call_at": None}})
+        {"$set": {"status": "calling", "last_call_day": today, "last_call_id": call["call_id"], "next_call_at": None, **counts}})
     if not claimed:
         await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {"active": False, "status": "skipped"}})
         return
@@ -173,7 +179,7 @@ async def _dial(owner_id: str, state: dict):
         else:
             owner = await db.users.find_one({"user_id": owner_id}, {"_id": 0})
             voice = await rc.voice_for(business.get("voice_preset_id", "friendly_calm"))
-            agent = await rc.agent_for(rc.model(), voice, "sales")
+            agent = await rc.agent_for(rc.model(), voice, "sales", lessons=variables["lessons"], owner_key=f"{owner_id}:pb{pb_v}")
             r = await rc.create_call(person["phone_e164"], agent, variables, {"owner_id": owner_id, "golive_call_id": call["call_id"]},
                                      owner, state.get("test_request", True))
             fields = {"retell_call_id": r["call_id"], "status": "ringing"}
@@ -256,10 +262,14 @@ async def process(call: dict, data: dict):
                 upd.update(status="not_interested")
         path = None if call["simulated"] else await _copy_recording(call, data.get("recording_url"))
         upd["has_recording"] = bool(path)
+        dur = data.get("duration_ms") or ((data.get("end_timestamp") or 0) - (data.get("start_timestamp") or 0))
         await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {
             "active": False, "status": "done", "recording_path": path, "transcript_object": upd["transcript_object"],
-            "outcome": upd["outcome"], "summary": upd["summary"], "ended_at": now_iso(), "disconnection_reason": reason}})
+            "outcome": upd["outcome"], "summary": upd["summary"], "ended_at": now_iso(), "disconnection_reason": reason,
+            "duration_s": round(max(dur, 0) / 1000, 1), "person_name": person["name"]}})
         await db.golive_people.update_one({"person_id": person["person_id"]}, {"$set": upd})
+        if upd["outcome"] != "no_answer":
+            asyncio.create_task(learning.grade_call(call["call_id"]))
     except Exception:
         logger.exception(f"Go Live outcome processing failed for {call['call_id']}")
         await db.golive_calls.update_one({"call_id": call["call_id"]}, {"$set": {"active": False, "status": "failed"}})
@@ -433,6 +443,31 @@ async def start(request: Request, body: Optional[StartIn] = None, user=Depends(g
 async def pause(user=Depends(get_current_user)):
     await db.golive_state.update_one({"owner_id": user["user_id"]}, {"$set": {"owner_id": user["user_id"], "paused": True}}, upsert=True)
     return {"paused": True}
+
+
+@router.post("/golive/people/{person_id}/again", summary="Owner self-test row only: queue another test call (max 10 a day)")
+async def call_me_again(person_id: str, user=Depends(get_current_user)):
+    business, _, _ = await _gate(user)
+    p = await db.golive_people.find_one({"person_id": person_id, "owner_id": user["user_id"]}, {"_id": 0})
+    if not p:
+        raise HTTPException(status_code=404, detail="Person not found")
+    if not gr.is_owner_row(p, business.get("cell_phone_e164")):
+        raise HTTPException(status_code=403, detail="Only your own test row can be called again.")
+    if p["dnc"]:
+        raise HTTPException(status_code=409, detail="You asked not to be called. This number can't be called again.")
+    if gr.owner_calls_today(p, now(), gr.tz_for(p["phone_e164"])) >= gr.OWNER_DAILY_CAP:
+        raise HTTPException(status_code=429, detail="That's 10 test calls today. Try again tomorrow.")
+    await db.golive_people.update_one({"person_id": person_id, "status": {"$nin": ["calling"]}, "dnc": False},
+                                      {"$set": {"status": "waiting", "next_call_at": None}})
+    return {"ok": True}
+
+
+@router.get("/golive/calls/{call_id}/recording", summary="Recording of one Go Live call")
+async def call_recording(call_id: str, user=Depends(get_current_user)):
+    c = await db.golive_calls.find_one({"call_id": call_id, "owner_id": user["user_id"]}, {"_id": 0})
+    if not c or not c.get("recording_path"):
+        raise HTTPException(status_code=404, detail="No recording")
+    return Response(content=await get_object(c["recording_path"]), media_type="audio/wav")
 
 
 @router.get("/golive/people/{person_id}/recording", summary="Recording of this person's latest call")

@@ -16,6 +16,7 @@ import card_confirm_routes
 import calls
 import practice_routes
 import golive
+import learning
 
 app = FastAPI(
     title="Booked API (AI salesperson for service businesses)",
@@ -26,7 +27,7 @@ app = FastAPI(
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive, learning):
     app.include_router(module.router)
 
 

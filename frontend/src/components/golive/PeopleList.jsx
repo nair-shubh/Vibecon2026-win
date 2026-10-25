@@ -47,6 +47,15 @@ const Row = ({ p, onChange }) => {
         <input type="checkbox" checked={p.consent} disabled={p.dnc} onChange={toggle} data-testid={`person-consent-${p.person_id}`} className="h-4 w-4 accent-teal-700" />
         This person agreed to be contacted
       </label>
+      {p.is_owner && (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500" data-testid={`owner-test-${p.person_id}`}>
+          Your own number: any time of day, up to 10 test calls a day ({p.owner_calls_left} left today).
+          {p.consent && !p.dnc && !["waiting", "callback", "calling"].includes(p.status) && p.owner_calls_left > 0 && (
+            <button type="button" onClick={() => api.post(`/golive/people/${p.person_id}/again`).then(onChange).catch((err) => toast.error(errMsg(err)))}
+              data-testid={`call-me-again-${p.person_id}`} className="rounded-full border border-slate-300 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50">Call me again</button>
+          )}
+        </p>
+      )}
       {p.summary && <p data-testid={`person-summary-${p.person_id}`} className="mt-2 text-sm text-slate-800 break-words">{p.summary}</p>}
       {p.has_recording && <audio controls preload="none" src={`${API}/golive/people/${p.person_id}/recording`} data-testid={`person-recording-${p.person_id}`} className="mt-3 w-full" />}
       {p.transcript_object?.length > 0 && <Transcript lines={p.transcript_object} testId={`person-transcript-${p.person_id}`} />}

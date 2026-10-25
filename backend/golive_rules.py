@@ -35,6 +35,26 @@ def can_call_now(at: datetime, tz: ZoneInfo, last_call_day: str | None) -> bool:
     return next_allowed(at, tz, last_call_day) <= at
 
 
+OWNER_DAILY_CAP = 10
+
+
+def is_owner_row(p: dict, owner_e164: str | None) -> bool:
+    """The owner's own "Add me" row: same E.164 as the signup cell (compared server-side)."""
+    return bool(owner_e164) and p.get("source") == "me" and p.get("phone_e164") == owner_e164
+
+
+def owner_calls_today(p: dict, at: datetime, tz: ZoneInfo) -> int:
+    return p.get("owner_count", 0) if p.get("owner_day") == at.astimezone(tz).date().isoformat() else 0
+
+
+def may_call(p: dict, owner_e164: str | None, at: datetime) -> bool:
+    """Owner self-test row: no window / 1-per-day rule, but at most 10 calls per local day. Everyone else: every rule."""
+    tz = tz_for(p["phone_e164"], owner_e164)
+    if is_owner_row(p, owner_e164):
+        return owner_calls_today(p, at, tz) < OWNER_DAILY_CAP
+    return can_call_now(at, tz, p.get("last_call_day"))
+
+
 def slot_label(key: str) -> str:
     d = datetime.fromisoformat(key)
     h = d.hour % 12 or 12

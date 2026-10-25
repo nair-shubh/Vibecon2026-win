@@ -90,7 +90,7 @@ export default function BusinessCard() {
   const { card, sections, business } = data;
   return (
     <div data-testid="card-page" className="min-h-screen bg-page">
-      <AppHeader email={user?.email} onLogout={onLogout} />
+      <AppHeader nav email={user?.email} onLogout={onLogout} />
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 md:px-8 md:pt-10">
         {run?.active ? <StudyingView run={run} assistantName={business.assistant_name} /> : (
           <>

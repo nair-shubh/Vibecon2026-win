@@ -77,7 +77,8 @@ def _owner(uid, passed=True):
     runs = [{"run_id": f"run_{uid}", "kind": "test", "n": 1, "status": "done", "report": {"passed": True}, "card_fp": pr.fingerprint(card),
              "started_at": now.isoformat(), "conversations": []}] if passed else []
     DB.practice.insert_one({"owner_id": uid, "business_id": biz["business_id"], "runs": runs, "lessons": [], "reminders": [], "customers": [],
-                            "hooks": {}, "open_times": {"days": [{"date": "2099-01-01"}], "weekly": WEEKLY}, "hours_key": pr._hours_key(card)})
+                            "hooks": {}, "open_times": {"days": [{"date": "2099-01-01", "weekday": "thursday", "windows": [["09:00", "17:00"]]}],
+                                                        "weekly": WEEKLY}, "hours_key": pr._hours_key(card)})
     DB.contacts.insert_one({"contact_id": f"ct_{uid}", "owner_id": uid, "name": "Onboarding Olive", "phone_e164": "+14155552690", "notes": "past customer"})
     return h, biz["business_id"]
 

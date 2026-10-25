@@ -1,5 +1,19 @@
 # Changelog
 
+## Owner self-test, learning from real calls, Results (2026-10)
+- Owner self-test: the owner's "Add me" row is exempt from the 8am–9pm window and the 1-call-per-day rule, but only
+  while its phone equals the signup cell (checked server-side). Cap: 10 calls a day, plus a "Call me again" button.
+  Consent, the disclosure line and stop → Do Not Call still apply. Everyone else keeps every rule.
+- Each finished Go Live call is graded on the same 5 steps as Practice, with "lost at" when not booked. After every
+  3 graded calls (and from "Learn from my calls") 1–2 lessons are proposed, each citing real call quotes and recordings.
+- One playbook for Practice and real-call lessons, with versions: every keep/undo makes a new version, and the owner
+  can go back to any earlier one. Each Go Live call records its playbook version and uses a Retell agent built for
+  that version.
+- Safety filter now also rejects lessons that skip or weaken the disclosure or soften "stop" (rules + Jev).
+- /results: calls, booked, booking rate, money collected, minutes of calling; booking-rate chart (practice → driving
+  tests → real calls in groups of 3, with lesson markers); what Ava learned with before/after effect (needs 3+ calls
+  each side); recent calls with recording and 5-step result. Results added to the main nav.
+
 ## Go Live part 2: Stripe payments + fixes (2026-10)
 - Fix A: an hours answer like "only open twenty hours" was marked unclear and parked in Please confirm, then re-parked when
   confirmed. Now any clear hours answer becomes an Hours fact. "8:00" style times pass the number check, and later

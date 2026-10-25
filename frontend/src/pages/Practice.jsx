@@ -48,7 +48,7 @@ export default function Practice() {
   const lastTest = [...s.runs].reverse().find((r) => r.kind === "test" && r.status === "done");
   return (
     <div data-testid="practice-page" className="min-h-screen bg-page">
-      <AppHeader email={user?.email} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
+      <AppHeader nav email={user?.email} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-6 md:px-8 md:pt-10">
         <button type="button" onClick={() => navigate("/card")} data-testid="back-to-card" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> Business card</button>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

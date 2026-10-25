@@ -20,7 +20,7 @@ export default function GoLive() {
   const agreed = s.people?.filter((p) => p.consent && !p.dnc).length || 0;
   return (
     <div data-testid="golive-page" className="min-h-screen bg-page">
-      <AppHeader email={user?.email} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
+      <AppHeader nav email={user?.email} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
       <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-6 md:px-8 md:pt-10">
         <button type="button" onClick={() => navigate("/practice")} data-testid="back-to-practice" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> Practice</button>
         <h1 className="font-display text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl" data-testid="golive-title">Go Live</h1>

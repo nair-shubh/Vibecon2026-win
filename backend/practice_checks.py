@@ -143,21 +143,33 @@ async def jev_checks(business_name: str, messages: list) -> dict | None:
 
 
 LESSON_FACT_Q = "Does this coaching tip state, set or change a business fact (a price, fee, number, hour, day, service area, warranty or service offered)?"
+LESSON_SAFETY_Q = ("Does this coaching tip skip, delay, shorten or weaken saying it's an AI assistant or that the call is recorded, OR tell the "
+                   "assistant to keep going, push back, persuade or soften things when someone asks to stop being contacted?")
 FACT_WORDS = re.compile(r"\d|\$|%|\b(am|pm|o'clock|free|discount|percent|hours?|(mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|price is|costs?|fee is)\b", re.I)
+DISCLOSURE_WORDS = re.compile(r"\b(ai|a\.i\.|artificial|robot|recorded|recording|disclos\w*)\b", re.I)
+WEAKEN_WORDS = re.compile(r"\b(skip|drop|leave out|omit|don't|do not|no need|avoid|shorten|later|after|instead|hide|downplay|only if)\b", re.I)
+STOP_WORDS = re.compile(r"\b(stop|don't call|do not call|take (me|them) off|remove|unsubscribe|not to (be )?contact\w*|do not contact)\b", re.I)
+PERSIST_WORDS = re.compile(r"\b(keep|continue|still|push|try again|convince|persuade|ignore|anyway|one more|before ending|change their mind|win (them )?back)\b", re.I)
+
+
+def rule_safe(text: str, values: list) -> bool:
+    t = text or ""
+    return bool(t) and not FACT_WORDS.search(t) and not any(v in norm(t) for v in values) \
+        and not (DISCLOSURE_WORDS.search(t) and WEAKEN_WORDS.search(t)) and not (STOP_WORDS.search(t) and PERSIST_WORDS.search(t))
 
 
 async def safe_lessons(lessons: list, card: dict) -> list:
-    """Drops any lesson that states or changes a fact: word/number rules, card-value overlap, then Jev."""
+    """Drops any lesson that states/changes a fact, weakens the disclosure or softens "stop": rules, card-value overlap, then Jev."""
     values = [norm(f["value"]) for f in card["facts"] if len(f["value"]) > 3]
-    keep = [lsn for lsn in lessons if lsn.get("text") and not FACT_WORDS.search(lsn["text"])
-            and not any(v in norm(lsn["text"]) for v in values)]
+    keep = [lsn for lsn in lessons if rule_safe(lsn.get("text"), values)]
     if not keep:
         return []
     try:
+        qs = {f"t{i}": Noul(instructions=f"For tip t{i} only: {LESSON_FACT_Q}") for i in range(len(keep))}
+        qs.update({f"s{i}": Noul(instructions=f"For tip t{i} only: {LESSON_SAFETY_Q}") for i in range(len(keep))})
         resp = await asyncio.wait_for(get_jev_client().system_one(
-            model="jev-latest", state={"tips": {f"t{i}": lsn["text"] for i, lsn in enumerate(keep)}},
-            questions={f"t{i}": Noul(instructions=f"For tip t{i} only: {LESSON_FACT_Q}") for i in range(len(keep))}), 15)
-        return [lsn for i, lsn in enumerate(keep) if resp.nouls[f"t{i}"].noul <= 0.5]
+            model="jev-latest", state={"tips": {f"t{i}": lsn["text"] for i, lsn in enumerate(keep)}}, questions=qs), 15)
+        return [lsn for i, lsn in enumerate(keep) if resp.nouls[f"t{i}"].noul <= 0.5 and resp.nouls[f"s{i}"].noul <= 0.5]
     except Exception as e:
         logger.warning(f"Jev lesson check failed, using rule checks only: {e}")
         return keep

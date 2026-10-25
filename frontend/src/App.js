@@ -10,6 +10,7 @@ import BusinessCard from "./pages/BusinessCard";
 import Practice from "./pages/Practice";
 import GoLive from "./pages/GoLive";
 import Paid from "./pages/Paid";
+import Results from "./pages/Results";
 
 const ProtectedRoute = ({ children }) => {
   const { user } = useAuth();
@@ -34,6 +35,7 @@ function AppRouter() {
       <Route path="/card" element={<ProtectedRoute><BusinessCard /></ProtectedRoute>} />
       <Route path="/practice" element={<ProtectedRoute><Practice /></ProtectedRoute>} />
       <Route path="/golive" element={<ProtectedRoute><GoLive /></ProtectedRoute>} />
+      <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

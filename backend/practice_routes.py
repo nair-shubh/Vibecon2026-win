@@ -229,7 +229,8 @@ async def execute_run(owner_id: str, ri: int, focus: str):
             shown = await pc.safe_lessons(props, card)
             fields["lessons_dropped_unsafe"] = len(props) - len(shown)
             update["lessons"] = doc["lessons"] + [{"lesson_id": new_id("lsn"), "text": lsn["text"][:300], "step": lsn.get("step"),
-                                                   "round": run["n"], "status": "proposed"} for lsn in shown]
+                                                   "round": run["n"], "status": "proposed", "source": "practice",
+                                                   "created_at": now_iso()} for lsn in shown]
         fields.update(status="done", finished_at=now_iso(), duration_s=round(time.monotonic() - t0, 1))
         logger.info(f"PRACTICE_RUN owner={owner_id} kind={run['kind']} n={run['n']} duration_s={fields['duration_s']} "
                     f"results={[r['status'] for r in results]}")
@@ -342,10 +343,8 @@ async def start_test(user=Depends(get_current_user)):
 
 
 async def _set_lesson(user: dict, lesson_id: str, status: str) -> dict:
-    r = await db.practice.update_one({"owner_id": user["user_id"], "lessons.lesson_id": lesson_id},
-                                     {"$set": {"lessons.$.status": status, "lessons.$.decided_at": now_iso()}})
-    if not r.matched_count:
-        raise HTTPException(status_code=404, detail="Lesson not found")
+    import learning
+    await learning.set_lesson(user["user_id"], lesson_id, "keep" if status == "kept" else "undo")
     doc = await db.practice.find_one({"owner_id": user["user_id"]}, {"_id": 0, "lessons": 1})
     return {"lessons": [lsn for lsn in doc["lessons"] if lsn["status"] != "dropped"]}
 

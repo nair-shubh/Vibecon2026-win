@@ -130,11 +130,12 @@ async def voice_for(preset: str) -> str:
     return voice_id
 
 
-async def agent_for(llm_model: str, voice_id: str, kind: str = "teach") -> str:
-    """One Retell LLM + agent per (kind, model, voice, prompt version), created once and cached."""
+async def agent_for(llm_model: str, voice_id: str, kind: str = "teach", lessons: str = "", owner_key: str = "") -> str:
+    """One Retell LLM + agent per (kind, model, voice, prompt version[, owner playbook version]), created once and cached."""
     if kind == "sales":
         from golive_ai import SALES_PROMPT
-        prompt, name, key = SALES_PROMPT, "Sales call", f"sales:{llm_model}|{voice_id}|v2"
+        prompt = SALES_PROMPT.replace("{{lessons}}", lessons or "- (none)") if owner_key else SALES_PROMPT
+        name, key = "Sales call", f"sales:{llm_model}|{voice_id}|v2|{owner_key}"
         tool_desc = "End the call once a time is booked, they decline, ask for a callback, or ask not to be called."
     else:
         prompt, name, key = GENERAL_PROMPT, "Teaching call", f"agent:{llm_model}|{voice_id}|v{PROMPT_VERSION}"

@@ -143,7 +143,9 @@ def test_lessons_keep_undo_and_isolation(owners):
     r = requests.post(f"{BASE}/practice/lessons/{lid}/keep", headers=owners["a"], timeout=10)
     assert r.status_code == 200 and r.json()["lessons"][0]["status"] == "kept"
     r = requests.post(f"{BASE}/practice/lessons/{lid}/drop", headers=owners["a"], timeout=10)
-    assert r.status_code == 200 and r.json()["lessons"] == []
+    assert r.status_code == 200 and [x["status"] for x in r.json()["lessons"]] == ["undone"]  # undo keeps history (playbook v2)
+    uid = DB.users.find_one({"user_id": {"$regex": f"^tscheck-prac-a-{SFX}"}})["user_id"]
+    assert [v["v"] for v in DB.practice.find_one({"owner_id": uid})["playbook_versions"]] == [1, 2]
     assert requests.get(f"{BASE}/practice", headers=owners["b"], timeout=30).json()["runs"] == []
 
 
