@@ -24,7 +24,7 @@ const Head = ({ eyebrow, title }) => (
 );
 
 // Phone-width crops: y = logical offset, h = visible height at 390px.
-const MOBILE = [{ y: 0, h: 800 }, { y: 300, h: 1240 }, { y: 0, h: 760 }, { y: 0, h: 760 }];
+const MOBILE = [{ y: 0, h: 690, fade: false }, { y: 300, h: 1115, fade: false }, { y: 0, h: 760 }, { y: 0, h: 760 }];
 
 const Shot = ({ i, data, focus, mobile }) => {
   const [ref, ms] = useLoop(6500, 0.2);
@@ -34,7 +34,7 @@ const Shot = ({ i, data, focus, mobile }) => {
     <div ref={ref} className="relative w-full">
       {i === 3 && <Tag>Example</Tag>}
       {mobile ? (
-        <Compact.Provider value><AppWindow label={`Booked app: ${STEPS[i][1]} screen`} width={390} height={m.h} focus={{ x: 0, y: m.y, zoom: 1 }}><S data={data} {...sceneProps(i, ms)} /></AppWindow></Compact.Provider>
+        <Compact.Provider value><AppWindow label={`Booked app: ${STEPS[i][1]} screen`} width={390} height={m.h} fade={m.fade ?? true} focus={{ x: 0, y: m.y, zoom: 1 }}><S data={data} {...sceneProps(i, ms)} /></AppWindow></Compact.Provider>
       ) : (
         <AppWindow label={`Booked app: ${STEPS[i][1]} screen`} height={focus.h} focus={focus} fade={focus.fade ?? true}><S data={data} {...sceneProps(i, ms)} /></AppWindow>
       )}
