@@ -24,7 +24,7 @@ const Head = ({ eyebrow, title }) => (
 );
 
 // Phone-width crops: y = logical offset, h = visible height at 390px.
-const MOBILE = [{ y: 0, h: 690, fade: false }, { y: 300, h: 1115, fade: false }, { y: 0, h: 760 }, { y: 0, h: 760 }];
+const MOBILE = [{ y: 0, h: 690, fade: false }, { y: 300, h: 1132, fade: false }, { y: 0, h: 760 }, { y: 0, h: 760 }];
 
 const Shot = ({ i, data, focus, mobile }) => {
   const [ref, ms] = useLoop(6500, 0.2);
