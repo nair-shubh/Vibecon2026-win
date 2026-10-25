@@ -128,7 +128,7 @@ export default function Onboarding() {
                 onBack={() => goTo(2)} onNext={() => goTo(4)}
                 onSkip={() => { goTo(4); api.put("/business/progress", { step: 4, customers_skipped: true }).then(({ data }) => setBusiness(data)); }} />}
               {step === 4 && <StepVoice business={b} voices={state.voices} {...common} onBack={() => goTo(3)} onNext={() => goTo(5)} />}
-              {step === 5 && <StepPlan business={b} plans={state.plans} checking={checking} onBusiness={setBusiness} onBack={() => goTo(4)} onFinish={finish} />}
+              {step === 5 && <StepPlan business={b} plans={state.plans} testMode={state.stripe_test_mode} checking={checking} onBusiness={setBusiness} onBack={() => goTo(4)} onFinish={finish} />}
             </div>
           </>
         )}

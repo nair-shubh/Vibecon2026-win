@@ -3,6 +3,7 @@ import { BadgeCheck, Loader2, AlertTriangle, RotateCcw, CreditCard } from "lucid
 import { toast } from "sonner";
 import { api, errMsg } from "../../lib/api";
 import { StepCard, PrimaryButton, GhostButton } from "./Shell";
+import { AccessCode } from "./AccessCode";
 
 const BADGES = { monthly_30: "Most popular", founding_19: "Limited spots" };
 
@@ -35,7 +36,7 @@ const PlanCard = ({ p, plan, busy, onPick }) => {
   );
 };
 
-export const StepPlan = ({ business, plans, checking, onBusiness, onBack, onFinish }) => {
+export const StepPlan = ({ business, plans, testMode, checking, onBusiness, onBack, onFinish }) => {
   const [busy, setBusy] = useState(null);
   const [finishing, setFinishing] = useState(false);
   const plan = business.plan;
@@ -70,7 +71,7 @@ export const StepPlan = ({ business, plans, checking, onBusiness, onBack, onFini
 
   return (
     <StepCard testId="step-plan" eyebrow="Step 5" title="Pick your plan"
-      subtitle="Test mode: no real money moves. Use card 4242 4242 4242 4242, any future date, any CVC."
+      subtitle={testMode ? "Test mode: no real money moves. Use card 4242 4242 4242 4242, any future date, any CVC." : undefined}
       footer={<><GhostButton onClick={onBack} data-testid="plan-back-button">Back</GhostButton>
         <PrimaryButton onClick={finish} loading={finishing} disabled={!ready || checking} data-testid="finish-setup-button">Finish setup</PrimaryButton></>}>
       {checking && (
@@ -90,6 +91,8 @@ export const StepPlan = ({ business, plans, checking, onBusiness, onBack, onFini
       <div className="grid gap-4 md:grid-cols-2">
         {plans.map((p) => <PlanCard key={p.id} p={p} plan={plan} busy={busy} onPick={pick} />)}
       </div>
+      {plan.plan_id !== "access_code" && <AccessCode onBusiness={onBusiness} />}
+      {plan.plan_id === "access_code" && <p data-testid="access-code-success" className="mt-5 flex items-center gap-1.5 text-sm text-ink"><BadgeCheck className="h-4 w-4" /> Access code applied - full access unlocked</p>}
     </StepCard>
   );
 };

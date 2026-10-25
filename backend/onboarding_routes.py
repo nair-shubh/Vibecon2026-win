@@ -1,3 +1,4 @@
+import os
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from core import db, get_current_user, now_iso, logger
 from models import DetailsIn, VoiceIn, ProgressIn
@@ -14,9 +15,13 @@ PHONE_ERROR = "Enter a valid phone number"
 WEBSITE_ERROR = "Enter a valid website, like yourbusiness.com"
 
 
+def stripe_test_mode() -> bool:
+    return os.environ["STRIPE_API_KEY"].startswith("sk_test")
+
+
 @router.get("/catalog", summary="Voice presets and plans (public)")
 async def catalog():
-    return {"voices": VOICES, "plans": [PLANS[p] for p in PLAN_ORDER]}
+    return {"voices": VOICES, "plans": [PLANS[p] for p in PLAN_ORDER], "stripe_test_mode": stripe_test_mode()}
 
 
 @router.get("/onboarding", summary="Everything the owner has saved so far")
@@ -31,6 +36,7 @@ async def onboarding_state(user=Depends(get_current_user)):
         "contacts": await contacts_summary(user["user_id"]),
         "voices": VOICES,
         "plans": [PLANS[p] for p in PLAN_ORDER],
+        "stripe_test_mode": stripe_test_mode(),
     }
 
 
