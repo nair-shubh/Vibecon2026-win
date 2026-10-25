@@ -6,7 +6,6 @@ def test_files(owner):
     r3=owner.post("/files",files={"file":("bad.exe",b"MZ"+b"\0"*50,"application/octet-stream")}); assert r3.status_code in (400,413,415,422)
     r4=owner.post("/files",files={"file":("big.pdf",PDF+b"\0"*(16*1024*1024),"application/pdf")}); assert r4.status_code in (400,413,415,422)
     files=owner.get("/files").json(); files=files.get("files",files) if isinstance(files,dict) else files
-    names=[f.get("filename") or f.get("name") or f.get("original_name") for f in files]
     assert "tscheck-price.pdf" in str(files) and "tscheck-pic.jpg" in str(files)
     fid=[f for f in files if "tscheck-price.pdf" in str(f)][0]
     fid=fid.get("file_id") or fid.get("id")

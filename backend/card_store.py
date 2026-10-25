@@ -16,7 +16,7 @@ def fkey(section: str, label: str) -> str:
 
 
 def protected(f: dict) -> bool:
-    return f["source_type"] == "owner" or bool(f.get("pinned"))
+    return f["source_type"] in ("owner", "call") or bool(f.get("pinned"))
 
 
 def new_fact(section, label, value, source_type="owner", source_ref=None, evidence_quote=None, run_id=None,
@@ -35,9 +35,12 @@ def _option(o: dict, fact_id=None) -> dict:
 async def get_card(owner_id: str, business_id: str) -> dict:
     card = await db.business_cards.find_one({"owner_id": owner_id}, {"_id": 0})
     if card:
+        card.setdefault("please_confirm", [])
+        card.setdefault("confirmed_at", None)
         return card
     doc = {"card_id": new_id("card"), "owner_id": owner_id, "business_id": business_id, "facts": [], "conflicts": [],
-           "missing": [], "dismissed": [], "last_run_id": None, "studied_at": None, "version": 0,
+           "missing": [], "dismissed": [], "please_confirm": [], "confirmed_at": None, "last_run_id": None,
+           "studied_at": None, "version": 0,
            "created_at": now_iso(), "updated_at": now_iso()}
     try:
         await db.business_cards.insert_one(dict(doc))
@@ -46,12 +49,14 @@ async def get_card(owner_id: str, business_id: str) -> dict:
     return doc
 
 
-async def mutate_card(owner_id: str, business_id: str, fn):
-    """Optimistic-lock update: fn mutates the card in place and may raise HTTPException."""
+async def mutate_card(owner_id: str, business_id: str, fn, unconfirm: bool = True):
+    """Optimistic-lock update: fn mutates the card in place and may raise HTTPException. Any change un-confirms the card."""
     for _ in range(5):
         card = await get_card(owner_id, business_id)
         version = card["version"]
         result = fn(card)
+        if unconfirm:
+            card["confirmed_at"] = None
         card.update(version=version + 1, updated_at=now_iso())
         r = await db.business_cards.replace_one({"owner_id": owner_id, "version": version}, card)
         if r.matched_count:

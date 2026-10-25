@@ -1,7 +1,7 @@
 import os
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Header
-from core import db, get_current_user, now_iso
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Response, Header, Request
+from core import db, get_current_user, now_iso, test_hooks_allowed
 from business import get_business, update_business
 from csv_parser import parse_contacts, SAMPLE_CSV
 from jev import sort_rows, JevUnavailable
@@ -60,7 +60,7 @@ async def sample_csv():
 
 
 @router.post("/import", summary="Import a customer CSV (replaces any previous import). Jev auto-sorts types and flags junk")
-async def import_csv(file: UploadFile = File(...), user=Depends(get_current_user),
+async def import_csv(request: Request, file: UploadFile = File(...), user=Depends(get_current_user),
                      x_simulate_jev_failure: str | None = Header(None, description="Test hook; honoured only when JEV_ALLOW_SIMULATED_FAILURE=true")):
     business = await get_business(user)
     filename = os.path.basename(file.filename or "customers.csv")[:200]
@@ -77,7 +77,7 @@ async def import_csv(file: UploadFile = File(...), user=Depends(get_current_user
     if parsed is None:
         raise HTTPException(status_code=400, detail=CSV_ERROR)
     rows, skipped = parsed
-    force_fail = os.environ.get("JEV_ALLOW_SIMULATED_FAILURE", "").lower() == "true" and x_simulate_jev_failure == "1"
+    force_fail = test_hooks_allowed(request, "JEV_ALLOW_SIMULATED_FAILURE") and x_simulate_jev_failure == "1"
     status, keep, junk = await _auto_sort(rows, force_fail)
     owner_id, ts = user["user_id"], now_iso()
     import_id = f"imp_{uuid.uuid4().hex[:12]}"

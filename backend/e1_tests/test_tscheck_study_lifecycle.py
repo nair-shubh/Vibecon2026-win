@@ -1,7 +1,7 @@
 """JRN-29..36: run lifecycle, grounding, conflicts, photo + scanned PDF, corrupt file."""
 import os
 from conftest import make_owner
-from study_helpers import setup_business, complete_and_wait, jpg_bytes, scanned_pdf, norm
+from study_helpers import pick_site, setup_business, jpg_bytes, scanned_pdf, norm
 
 SECTIONS = {"services", "prices", "service_area", "hours", "fees", "warranty", "faqs", "tone", "other"}
 
@@ -12,7 +12,8 @@ def test_full_study_grounded_conflicts_photo_scan():
              ("tscheck_photo.jpg", jpg_bytes(["PRICE SHEET", "Seasonal tune-up ..... $149"])),
              ("tscheck_scan.pdf", scanned_pdf(["SCANNED PRICE LIST", "Annual inspection .... $210"])),
              ("tscheck_broken.pdf", os.urandom(3000))]
-    setup_business(c, "garsanplumbingservices.com", files)
+    files.append(("tscheck_fee_old.txt", b"Old flyer\nService and diagnostic fee: $125\n"))
+    setup_business(c, pick_site(), files)
     r = c.post("/onboarding/complete"); assert r.status_code == 200, r.text
     run1 = c.get("/study/current").json()["run"]
     # duplicate start must not create a second run

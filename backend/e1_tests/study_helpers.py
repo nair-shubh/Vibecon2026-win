@@ -1,4 +1,4 @@
-import io, os, time
+import io, time
 from PIL import Image, ImageDraw, ImageFont
 
 
@@ -32,8 +32,10 @@ def setup_business(c, website, files=(), name="tscheck Biz"):
     for fn, data in files:
         r = c.post("/files", files={"file": (fn, data)})
         assert r.status_code in (200, 201), r.text
-    r = c.post("/payments/checkout", json={"plan_id": "per_job_10", "origin_url": "https://x.com"})
-    assert r.status_code == 200, r.text
+    import sys
+    sys.path.insert(0, "/app/backend/tests")
+    from paid_plan import mark_paid
+    mark_paid(str(c.base_url).rstrip("/"), dict(c.headers))
 
 
 def complete_and_wait(c, timeout=240):
@@ -54,3 +56,18 @@ def wait_run(c, timeout=240):
 
 def norm(s):
     return " ".join((s or "").lower().split())
+
+
+_SITE = None
+def pick_site(cands=("garsanplumbingservices.com", "leftcoastsalon.com", "bluebottlecoffee.com")):
+    """First reachable real small-business site (cached)."""
+    global _SITE
+    if _SITE: return _SITE
+    import httpx
+    for s in cands:
+        try:
+            if httpx.get(f"https://{s}", timeout=8, follow_redirects=True).status_code < 500:
+                _SITE = s; return s
+        except Exception:
+            pass
+    _SITE = cands[0]; return _SITE

@@ -19,7 +19,7 @@ An AI salesperson that learns a small trade business, practices in a simulator u
 | F-3 | Upload business files (PDF, images, docs) to Emergent Object Storage | Owner | 1 |
 | F-4 | Optional customer CSV upload, parsed into a contact list | Owner | 1 |
 | F-5 | Assistant voice + name pick (default "Ava, friendly and calm") | Owner | 1 |
-| F-6 | Plan pick + Stripe test-mode payment ($99/mo, $10 per booked job, $19 founding) | Owner | 1 |
+| F-6 | Plan pick + Stripe test-mode payment (now $30/month + $19 founding; $99 and $10/job removed in phase 4) | Owner | 1, 4 |
 | F-7 | Welcome email via Resend after signup completes | Owner | 1 |
 | F-8 | Changelog kept in the repo | Team | 1 |
 | F-9 | AI studies website + files → draft business card with sources, missing + conflict lists | Owner | 2 |
@@ -36,8 +36,10 @@ An AI salesperson that learns a small trade business, practices in a simulator u
 ## Phases
 - **Phase 1** → Signup + onboarding (Step 1 of FLOW) → F-1..F-8. [requirement](phase1/requirement.md) · [journeys](phase1/journeys.md)
 - Phase 2 → AI studies website + files → editable draft card (owner can edit now; no sample site/files; generic for any business, nothing hardcoded) → F-9. [requirement](phase2/requirement.md) · [journeys](phase2/journeys.md)
-- Phase 3 → Teaching call (Retell; publish right after) → F-10
-- Phase 4 → Rules → F-11
+- Phase 3 → Teaching call (Retell; owner taps "Call me now"; checks main prices + service area too; faster of Claude 4.5 Haiku / GPT-4.1; publish soon after) → F-10. [requirement](phase3/requirement.md) · [journeys](phase3/journeys.md)
+- Phase 4 (user-reordered) → Practice "Ava's first day" + Driving test (text-only, 12 pretend customers, grader, lessons, chart, Go Live gate) + pre-work: repair real call 1, hard block on real calls in tests, pricing → $30/month + $19 founding → F-12, F-13. [requirement](phase4/requirement.md) · [journeys](phase4/journeys.md)
+- Later → Rules (former phase 4), voice practice calls, Go Live, callbacks, dashboard, stretch, polish
+- Queued fix round 3b: business-type-aware teaching questions; save the spoken contact-details answer
 - Phase 5 → Simulator (hero) → F-12
 - Phase 6 → Driving test → F-13
 - Phase 7 → Go Live → F-14

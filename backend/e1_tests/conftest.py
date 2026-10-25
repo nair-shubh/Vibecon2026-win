@@ -20,3 +20,27 @@ def owner(request):
     c, uid, tok = make_owner(request.node.name[:12].replace("_", ""))
     yield c
     c.close()
+
+# ---- Phase 4 practice: one shared plumbing-clone owner that goes through 3 rounds + a forced-fail driving test
+_PR = {}
+@pytest.fixture(scope="session")
+def practice_flow():
+    if _PR:
+        return _PR
+    from practice_helpers import clone_owner, run
+    c, uid, tok = clone_owner("prac")
+    _PR.update(c=c, uid=uid, tok=tok)
+    _PR["pre_test"] = c.post("/practice/test")
+    s1, r1 = run(c, "/practice/rounds", {"plant_wrong_fact": True, "plant_bad_time": True, "plant_fact_lesson": True})
+    _PR.update(s1=s1, r1=r1)
+    props = [l for l in s1["lessons"] if l["status"] == "proposed" and l["round"] == 1]
+    _PR["props"] = props
+    if props:
+        _PR["keep"] = c.post(f"/practice/lessons/{props[0]['lesson_id']}/keep")
+    if len(props) > 1:
+        _PR["drop"] = c.post(f"/practice/lessons/{props[1]['lesson_id']}/drop")
+    _PR["after_decide"] = c.get("/practice").json()
+    s2, r2 = run(c, "/practice/rounds", {"fail_generation": True}); _PR.update(s2=s2, r2=r2)
+    s3, r3 = run(c, "/practice/rounds"); _PR.update(s3=s3, r3=r3)
+    st, rt = run(c, "/practice/test", {"force_test_fail": True}); _PR.update(st=st, rt=rt)
+    return _PR

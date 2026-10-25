@@ -1,0 +1,94 @@
+from card_store import fkey
+
+MAX_QUESTIONS = 10
+SKIP_MISSING_SECTIONS = {"faqs", "tone", "other"}
+STANDARD = [
+    ("emergency", "fees", "Emergencies or after-hours work",
+     "Do you take emergency or after-hours jobs? If so, how does that work and is there an extra charge?"),
+    ("never_promise", "other", "Never promise", "Is there anything I should never promise a customer?"),
+    ("say_no", "other", "Why customers say no", "What usually makes customers say no?"),
+]
+
+
+def _src(o: dict) -> str:
+    return {"owner": "you typed", "call": "you told me"}.get(o["source_type"]) or (
+        "your website" if o["source_type"] == "website" else o.get("source_ref") or "a file")
+
+
+def build_questions(card: dict) -> list:
+    """Conflicts, Please confirm, Missing, then the price/area check and 3 standard questions unless already covered. Max 10.
+    Owner-typed or call-learned values are never re-checked."""
+    covered = set(card.get("covered") or [])
+    fixed, checks = [], []
+    unverified = [f for f in card["facts"] if f["source_type"] not in ("owner", "call")]
+    prices = [f for f in unverified if f["section"] == "prices"][:3]
+    if prices and "check_prices" not in covered:
+        listed = "; ".join(f"{f['label']}: {f['value']}" for f in prices)
+        checks.append({"kind": "check_prices", "section": "prices", "label": "Main prices",
+                       "text": f"Quick check on your main prices. I have {listed}. Is that right?"})
+    area = [f for f in unverified if f["section"] == "service_area"][:4]
+    if area and "check_area" not in covered:
+        checks.append({"kind": "check_area", "section": "service_area", "label": "Service area",
+                       "text": f"Quick check on where you work. I have {', '.join(f['value'] for f in area)}. Is that right?"})
+    for kind, section, label, text in STANDARD:
+        if kind not in covered:
+            fixed.append({"kind": kind, "section": section, "label": label, "text": text})
+    room = MAX_QUESTIONS - len(fixed) - len(checks)
+    open_q = []
+    for c in card["conflicts"]:
+        opts = " or ".join(f"{o['value']} ({_src(o)})" for o in c["options"])
+        open_q.append({"kind": "conflict", "ref_id": c["conflict_id"], "section": c["section"], "label": c["label"],
+                       "text": f"For {c['label']}, I found different answers: {opts}. Which one is right?"})
+    for p in card.get("please_confirm") or []:
+        heard = f' I heard "{p["heard"]}".' if p.get("heard") else ""
+        open_q.append({"kind": "confirm", "ref_id": p["pc_id"], "section": p["section"], "label": p["label"], "quote": p.get("quote") or "",
+                       "text": f"I wasn't sure about {p['label'].lower()}.{heard} What should I tell customers?"})
+    for m in card["missing"]:
+        if m["section"] not in SKIP_MISSING_SECTIONS:
+            open_q.append({"kind": "missing", "ref_id": m["missing_id"], "section": m["section"], "label": m["label"],
+                           "text": f"{m['text']}. What should I tell customers about {m['label'].lower()}?"})
+    taken = {fkey(q["section"], q["label"]) for q in fixed}
+    unique = []
+    for q in open_q:
+        k = fkey(q["section"], q["label"])
+        if k not in taken:
+            taken.add(k)
+            unique.append(q)
+    questions = unique[:max(room, 0)] + checks + fixed
+    return [{**q, "qid": f"q{i + 1}", "key": fkey(q["section"], q["label"])} for i, q in enumerate(questions)]
+
+
+def disclosure(assistant: str, business: str) -> str:
+    return f"Hi, this is {assistant}, an AI assistant for {business}. This call is recorded."
+
+
+def join_words(items: list) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def opener(assistant: str, business: str, callback: bool = False, topics: list | None = None, left: int = 0) -> str:
+    line = disclosure(assistant, business)
+    if callback:
+        return line + " Sorry we got cut off. I just have a few questions left. Is now still okay?"
+    if topics:
+        return line + (f" Welcome back. Last time we covered {join_words(topics)}. I just have {left} quick "
+                       f"thing{'' if left == 1 else 's'} left. Is now a good time?")
+    return line + " Do you have about five minutes for a few quick questions?"
+
+
+def card_summary(card: dict) -> str:
+    lines = [f"- {f['section']} / {f['label']}: {f['value']}" for f in card["facts"]]
+    return "\n".join(lines) or "- (nothing yet)"
+
+
+def calls_summary(history: list) -> str:
+    out = []
+    for c in history:
+        learned = "; ".join(f"{x['label']}: {x['value']}" for x in (c.get("merge") or {}).get("learned") or [])
+        out.append(f"- Call {c['number']} ({c['created_at'][:10]}): covered {join_words(c['topics']) if c.get('topics') else 'nothing'}."
+                   f" Learned: {learned or 'nothing new'}.")
+    return "\n".join(out) or "- None. This is the first teaching call."
+
+
+def questions_text(questions: list) -> str:
+    return "\n".join(f"{i + 1}. {q['text']}" for i, q in enumerate(questions))

@@ -1,5 +1,4 @@
 """Phase 1 end-to-end backend tests. Hits the deployed public URL."""
-import io
 import os
 import pytest
 import requests
@@ -196,19 +195,17 @@ def test_voice_update_name():
 
 # --- Payments (JRN-13..18) -----------------------------------------------
 
-def test_per_job_plan_no_checkout():
-    r = requests.post(f"{API}/payments/checkout", headers=hdr(A_TOKEN),
-                     json={"plan_id": "per_job_10", "origin_url": BASE_URL}, timeout=20)
-    assert r.status_code == 200
-    data = r.json()
-    assert data["checkout_url"] is None
-    assert data["business"]["plan"]["status"] == "active"
-    assert data["business"]["plan"]["plan_id"] == "per_job_10"
+def test_only_30_month_and_19_founding_offered():
+    plans = requests.get(f"{API}/catalog", timeout=10).json()["plans"]
+    assert [(p["id"], p["label"], p["amount"]) for p in plans] == [("monthly_30", "$30/month", 30.0), ("founding_19", "$19 founding member", 19.0)]
+    for old in ("per_job_10", "monthly_99"):
+        r = requests.post(f"{API}/payments/checkout", headers=hdr(A_TOKEN), json={"plan_id": old, "origin_url": BASE_URL}, timeout=20)
+        assert r.status_code in (400, 404, 422), r.text
 
 
 def test_monthly_plan_opens_stripe_checkout():
     r = requests.post(f"{API}/payments/checkout", headers=hdr(A_TOKEN),
-                     json={"plan_id": "monthly_99", "origin_url": BASE_URL}, timeout=30)
+                     json={"plan_id": "monthly_30", "origin_url": BASE_URL}, timeout=30)
     assert r.status_code == 200, r.text
     data = r.json()
     assert data["checkout_url"] and "stripe.com" in data["checkout_url"]

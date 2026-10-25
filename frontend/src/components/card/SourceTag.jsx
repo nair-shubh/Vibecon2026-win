@@ -1,4 +1,4 @@
-import { Globe, FileText, UserRound } from "lucide-react";
+import { Globe, FileText, UserRound, PhoneCall } from "lucide-react";
 
 const shortUrl = (u) => {
   try {
@@ -10,6 +10,13 @@ const shortUrl = (u) => {
 };
 
 export const SourceTag = ({ fact, testId }) => {
+  if (fact.source_type === "call")
+    return (
+      <span data-testid={testId} className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+        <PhoneCall className="h-3 w-3" /> Call
+        {fact.updated_on_call && <span data-testid={`${testId}-updated`} className="font-normal" title={fact.previous_value ? `Was: ${fact.previous_value}` : undefined}>· Updated on call {fact.updated_on_call}</span>}
+      </span>
+    );
   if (fact.source_type === "owner")
     return (
       <span data-testid={testId} className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
@@ -30,4 +37,4 @@ export const SourceTag = ({ fact, testId }) => {
   );
 };
 
-export const sourceName = (o) => (o.source_type === "owner" ? "You" : o.source_type === "website" ? `Website (${shortUrl(o.source_ref)})` : o.source_ref);
+export const sourceName = (o) => (o.source_type === "owner" ? "You" : o.source_type === "call" ? "Call" : o.source_type === "website" ? `Website (${shortUrl(o.source_ref)})` : o.source_ref);

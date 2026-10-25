@@ -16,6 +16,14 @@ client = AsyncIOMotorClient(os.environ["MONGO_URL"])
 db = client[os.environ["DB_NAME"]]
 
 
+def test_hooks_allowed(request: Request, flag: str = "ENABLE_TEST_HOOKS") -> bool:
+    """Hooks need the env flag AND a preview/local host, so a published deployment never honours them (REQ-107)."""
+    if os.environ.get(flag, "").lower() != "true":
+        return False
+    host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].split(":")[0].strip().lower()
+    return host.endswith(".preview.emergentagent.com") or host in ("localhost", "127.0.0.1")
+
+
 def now() -> datetime:
     return datetime.now(timezone.utc)
 

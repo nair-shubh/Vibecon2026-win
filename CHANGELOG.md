@@ -1,5 +1,153 @@
 # Changelog
 
+## Go Live part 2: Stripe payments + fixes (2026-10)
+- Fix A: an hours answer like "only open twenty hours" was marked unclear and parked in Please confirm, then re-parked when
+  confirmed. Now any clear hours answer becomes an Hours fact. "8:00" style times pass the number check, and later
+  calls reuse existing fact labels so updates replace the old fact ("Updated on call N").
+- Fix B: in Practice, an off-card question that isn't booked or stopped always ends as "handed_to_owner".
+- Payment amount + label on Go Live (prefilled only when exactly one card price is clearly a deposit or visit fee;
+  $0.50 to $5,000). No amount means no link.
+- Booked call → Stripe Checkout (one-time, server-side amount, "<business> – <label> – <time>", 24h expiry,
+  booking_id in metadata), emailed via Resend. Ava reads the email back and says the payment line. The email is
+  taken from the transcript. With no email, the owner sees "No email. Copy link to send it yourself".
+- Status: checked every 30s and on page load, plus the webhook. Paid → "Paid $X at <time>" and exactly one
+  confirmation email. Money collected today and in total. Small print about Stripe Connect.
+
+## Go Live part 1: calling + booking (2026-10)
+- `/golive` screen. The server only unlocks it after a passed driving test, and a card edit locks it again.
+- Customer list: CSV upload, pasted rows, "Add me as a test customer", and onboarding contacts. Phones are checked and
+  stored in E.164. Each row has a "This person agreed to be contacted" box, unchecked by default. The dialer re-checks it.
+- One call at a time from the business number, using a separate sales agent (card facts, kept lessons, note, free slots).
+  The opening line is the disclosure. Calls only go out 8am–9pm in the person's local time (timezone from the area
+  code, falling back to the owner's), once per person per local day. "Pause all" lets the current call finish.
+  Do Not Call is permanent.
+- After each call: transcript, recording (saved to Object Storage), outcome and a one-line summary (Claude). A fast
+  stop check (Jev) flags Do Not Call. A booking is made only if the slot is still free; a unique index on
+  business+slot prevents double-booking. Callbacks are scheduled within the calling rules.
+- Live list that refreshes itself, plus Upcoming bookings showing "Payment link: next step" (payments are part 2).
+
+## Phase 4: Practice ("<assistant>'s first day") + Driving test (2026-10)
+### Pre-work
+- **Repair (approved) for the real account user_2572d91699a5:** call 1's three Please-confirm questions were re-merged with the
+  fixed number check. The after-hours fee (+$50) was restored as a Call fact. Support hours stays in Please confirm because the
+  owner said "twenty-four" and then "only open twenty hours". Calls are now numbered 1 and 2, and the price/area check and
+  3 standard questions are marked covered. It was run once through a temporary localhost-only route, which has since been removed.
+- **Real calls hard-blocked from tests (REQ-118):** `retell_client.create_call` (the only place calls go out) refuses and raises
+  `RealCallBlocked` for any of these:
+  - `RETELL_REAL_CALLS_DISABLED=true`, or running under pytest (`PYTEST_CURRENT_TEST` / pytest loaded)
+  - a test owner: `is_test`, an id starting `user_testowner`/`tscheck`/`r3a-`/`test`, or an @example.com/org/net or @test.com email
+  - a request carrying any `X-Simulate-*` / `X-Test*` header
+  - a fictional +1 NXX 555-01xx number
+
+  "Call me now" returns 403 "Real calls are blocked for test accounts, test numbers and test runs." Seeded users are flagged
+  `is_test`. Covered by `tests/test_real_call_block.py`, which checks that Retell's call list (`/v3/list-calls`) is unchanged
+  before and after.
+- **Pricing:** plans are now only `monthly_30` ($30/month Stripe subscription) and `founding_19` ($19 one-time). $99/month and
+  $10/job are gone from the UI and the server. Existing accounts keep their stored plan label.
+### Added
+- Practice page `/practice`, reached from "Looks right" (or the "Practice" button on a confirmed card). It shows "Confirm your
+  card first" if the card isn't confirmed.
+- Open times: the next 7 days from the card's Hours, read once with Claude Haiku 4.5. With no hours it uses 9–5 weekdays and
+  shows a note.
+- 12 pretend customers generated from the card and the business type (Claude Sonnet 5.5): the 6 required types plus 6 realistic
+  ones, as 3 rounds of 4.
+- Text conversations: Claude Haiku 4.5 plays both the customer and the assistant, using only the card, kept lessons, reminders
+  and open times. Max 12 messages, and the assistant always answers the customer's last message. The 4 chats run in parallel and
+  play back live at about 1 message a second, with Fast-forward.
+- Grading (Sonnet 5.5) of 5 steps plus the outcome, with Jev yes/no checks for disclosure, stop requested, stop honoured and
+  booked:
+  - Fact check: every $ amount must be on the card, and number/area claims that Claude flags are checked. A mistake shows
+    "Mistake caught: I said X, the card says Y. Fixed." and adds a reminder for later rounds.
+  - Offered times are checked against the open times.
+- Lessons: 1–2 per round, kept only if they don't state or change a fact (word/number rules, card values, then Jev). Keep with
+  the check, undo with the arrow, a "Kept lessons" list, and "Start round N".
+- Booking-rate chart from the real outcomes.
+- Driving test: 10 fresh customers, including a stop request and a price shopper. Pass = at least 6 booked and 100% on facts,
+  disclosure and stop. A failed test lists the failed checks and offers "Practice more" (a focused round).
+- Go Live is locked server-side (`POST /api/practice/go-live` returns 403) until a passed test on the current card fingerprint.
+  Editing the card re-locks it with "Your card changed. Retake the driving test."
+- Test hooks, one run each (ENABLE_TEST_HOOKS + preview host): `POST /api/test/practice/hooks`, which can plant a wrong fact,
+  plant a bad time, plant a fact-changing lesson, force a generation failure or force a test fail.
+
+## Phase 3 fix round 3a: repeat calls and call history (2026-10)
+### Fixed
+- **Facts lost on a call (root cause):** the merge checks that every number in a Call fact's value appears in the owner's quote.
+  Retell transcripts spell numbers out ("I'm only open twenty hours", "fifty dollars"), so "20" and "$50" failed the check and
+  those facts were dropped. The call records and recordings were never overwritten: each call already had its own record
+  and object path. But the card page showed only the latest call, so call 1 looked replaced.
+  Now spoken numbers are turned into digits before the check (`call_merge.spoken_digits`). Grounding still uses only the
+  transcript of the call each fact came from.
+- **The 2nd call re-asked everything (REQ-108..112):**
+  - Questions are now: Conflicts, then Please-confirm items (new kind `confirm`), then Missing. The price/area check and the 3
+    standard questions are asked only until answered once (`card.covered`).
+  - Price/area checks list only website/file values, never "You" or "Call" values, and duplicate items are merged.
+  - Retell prompt v2 gets `{{card_summary}}` (the current card, including website edits) and `{{previous_calls}}`.
+  - Later calls open with the disclosure line, then "Welcome back. Last time we covered <topics>. I just have <N> quick things left."
+  - With nothing left, `POST /api/calls/start` returns 409 "All caught up. Nothing left to ask." and no call is placed. The
+    panel shows the same message and disables "Call me now". `GET /api/calls/state` now includes `remaining`.
+### Added
+- **Call history (REQ-113/114):** `GET /api/calls/history` (owner only). Each call gets a `number`, `topics` and
+  `merge.learned`. The card page lists every call with its date, recording, transcript and facts learned.
+- **"Updated on call N" (REQ-115/116):** when a later call changes a fact from an earlier call, the newer value is kept with
+  `updated_on_call` and `previous_value`, and the Call tag shows "Updated on call N". Nothing else is removed.
+- Tests: `backend/tests/test_round3a_calls.py` (JRN-70..77, simulated only, uses its own throwaway owners).
+
+## Phase 3 follow-up — Retell live config (2026-10)
+### Changed
+- **Opener (REQ-105 supersedes REQ-77):** every call starts with exactly "Hi, this is <assistant name>, an AI assistant for
+  <business name>. This call is recorded." (assistant name from the business; default Ava). There's no owner first name, and
+  it's set as Retell's `begin_message`. "Do you have about five minutes…" follows as a separate sentence; callbacks put the
+  disclosure first, then the apology.
+- **Model fallback:** the call uses `RETELL_MODEL` (default `claude-4.5-haiku`). If that model's agent or call fails, it's
+  retried once with `gpt-4.1`. The model actually used is stored on the call.
+- `list-phone-numbers` v2 returns `{items: [...]}`; this format is now handled.
+### Added
+- **Latency log (REQ-106):** each real ended call writes a `call_latency` row (model, e2e/llm p50/p90, duration). It also logs a
+  `CALL_LATENCY model=… e2e_p50=…` line. Report: `python backend/tests/retell_latency.py`.
+- **Test hooks are off in production (REQ-107):** every hook (`X-Simulate-Retell`, `/api/test/calls/*`,
+  `X-Simulate-Save-Failure`, `X-Simulate-Jev-Failure`) needs its env flag set to true AND a request host of
+  `*.preview.emergentagent.com` or localhost. On any published or custom domain the hooks are ignored (404 or a normal
+  request) whatever the env value is.
+
+## Phase 3 — Teaching call via Retell AI (2026-10)
+### Added
+- **Teaching call panel** on `/card` with "Call me now" and "Type it instead". Calls go to the signup cell (E.164) from
+  `RETELL_PHONE_NUMBER`, or from the first number found via `list-phone-numbers` when that isn't set. Only one call per owner can
+  be active (unique partial index); a second tap returns the same call. While a call is active the panel shows
+  "Calling you now…" with the call status.
+- **Retell** (`retell_client.py`): calls the REST API directly (`/create-retell-llm`, `/create-agent`, `/v2/create-phone-call`,
+  `/v2/get-call`, `/v2/list-phone-numbers`, `/list-voices`) using `RETELL_API_KEY` from backend settings only.
+  - One Retell LLM (response engine `retell-llm`, `end_call` tool) + agent per model/voice/prompt version, created once and
+    cached in `retell_config`.
+  - Agent: max call 8 min, voicemail detection, hangs up after 30 s of silence.
+  - Model is switchable: `RETELL_MODEL=claude-4.5-haiku|gpt-4.1`.
+  - Voice presets map to Retell voices through `VOICE_PREFERENCES`, resolved against `list-voices` and cached.
+  - With no key or a failed API call the panel shows "We couldn't place the call. Try again or type it instead."
+- **Questions** (`call_questions.py`), built per call from the card: Conflicts → Missing (FAQs/Tone/Other skipped) → a quick
+  check of up to 3 main prices + service area → 3 standard questions (emergencies/after-hours, never promise, what makes
+  customers say no). Max 10. The opener is exactly as REQ-77; callbacks add an apology for getting cut off. Wording is generic
+  and comes only from the card data.
+- **Results by polling** (`calls.py` background worker every 3 s): get-call until ended, waiting up to 90 s for the recording.
+  - The recording is copied to Object Storage (`GET /api/calls/{id}/recording`); `transcript_object` and latency are stored.
+  - No answer or voicemail → "No answer. I'll try again at <time>." with one retry after 10 min, then "Still couldn't reach you."
+  - Dropped with questions left → one automatic callback asking only the remaining questions.
+  - A call still unresolved after 15 min is marked failed.
+- **Merge** (`call_merge.py`, Claude Opus 5.5): owner answers become facts tagged "Call", each with an evidence quote that must
+  appear in one of the owner's own (user-role) lines, and every number in the value must be in the quote; otherwise the fact
+  is dropped. Facts said only by the assistant never get in.
+  - Answered conflicts are removed and Missing items filled.
+  - Unclear answers go to "Please confirm".
+  - A call answer that differs from a "You" fact becomes a Conflict instead of overwriting it.
+  - Never-promise and why-customers-say-no answers are saved as facts with `kind` set to `never_promise` / `say_no`.
+  - Call facts are protected on re-study, like "You" facts.
+- **Type it instead**: the same questions as text boxes; answers go through the same merge and are tagged "You".
+- **Looks right** (`POST /api/card/confirm`): blocked with "Resolve N items first" while conflicts or Please-confirm items
+  remain. Any later change to the card un-confirms it.
+- **Test hooks** (only with `ENABLE_TEST_HOOKS=true`): `X-Simulate-Retell: 1` on `POST /api/calls/start`,
+  `POST /api/test/calls/{id}/inject` (completed / no_answer / voicemail / dropped / error with a transcript_object), and
+  `POST /api/test/calls/{id}/retry-now`.
+- Latency report script: `backend/tests/retell_latency.py`.
+
 ## Phase 2 — AI studies the website + files → editable draft business card (2026-10)
 ### Added
 - Study run (background asyncio job, progress saved in `study_runs`, polled via `GET /api/study/current`). It starts automatically

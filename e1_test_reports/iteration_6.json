@@ -1,0 +1,33 @@
+{
+ "iteration": 6, "phase": "3",
+ "passed": 14, "failed": 0,
+ "summary": "All 8 phase-3 backend tests and all 3 new phase-3 browser checks passed. Two phase-2 backend tests and the phase-2 card-owner-edits browser check are blocked because garsanplumbingservices.com could not be reached from the pod (curl timed out at 20s). The phase-3 fixtures now get their conflicts from two TXT files that disagree ($99 vs $125), so they no longer need the website.",
+ "bugs": [],
+ "notes": [
+  "REQ-77 opener: call_questions.opener() starts with the exact required line, then adds ' Do you have about five minutes for a few quick questions?' (callback: ' Sorry we got cut off...'). JRN-51 says 'first line is ...', so this is probably fine, but it is not an exact match. The opener is only sent to Retell as a dynamic variable and no API returns it, so it was checked by importing call_questions.opener.",
+  "What the merge pulls from an answer depends on the LLM: an answer to one Missing question can also fill a related Missing item, e.g. warranty text filling 'after-hours fee'. The tests assert that the callback questions equal merge.remaining, not a fixed N-2."
+ ],
+ "action_items": [
+  {"type": "environment_blocked", "severity": "medium", "item": "garsanplumbingservices.com could not be reached from the pod (curl -m 20 returned 000). Blocked: test_tscheck_study_lifecycle, test_tscheck_card_edits, and the card-owner-edits browser check (the edits owner's card has only 1 fact). Re-run them once the site responds."},
+  {"type": "human_verification", "severity": "medium", "item": "JRN-51 / JRN-52 real call / JRN-66 (real Retell call, recording copy, latency) need RETELL_API_KEY and a real phone."}
+ ],
+ "retest_needed": true,
+ "checks": [
+  {"criterion": "JRN-53/56 completed call merge + grounding", "name": "test_tscheck_call_merge.py", "lane": "backend", "status": "passed", "evidence": "POST /test/calls/{id}/inject completed -> 200 status=completed; the answered conflict is gone from card.conflicts and the Missing item is gone; every Call fact's evidence_quote is in a user line; the 'lifetime warranty' line spoken only by the assistant is not on the card; never_promise and say_no facts are present; GET /calls/{id} returns the full transcript_object"},
+  {"criterion": "JRN-53/56 completed call merge + grounding", "name": "call-panel-sim-call-flow", "lane": "browser", "status": "passed", "evidence": "After inject, the panel shows 'Call finished ...'; the transcript opens and shows the question and answer lines; a fact with a 'Call' source tag is visible"},
+  {"criterion": "JRN-54/55 unclear + don't overwrite You", "name": "test_tscheck_call_unclear_you.py", "lane": "backend", "status": "passed", "evidence": "An unclear answer produces a please_confirm entry for that qid; the You fact 'No after-hours work at all' is unchanged; a fees after-hours conflict was created"},
+  {"criterion": "JRN-57/58 no answer + retry", "name": "test_tscheck_call_noanswer.py", "lane": "backend", "status": "passed", "evidence": "no_answer -> retry_at set; retry-now (sent twice) creates exactly one call with kind=retry; voicemail on the retry -> message 'Still couldn't reach you.'"},
+  {"criterion": "JRN-57/58 no answer + retry", "name": "call-no-answer-retry-mobile", "lane": "browser", "status": "passed", "evidence": "At 390px: 'No answer. I'll try again at <time>.', then 'Still couldn't reach you.' with Call me now enabled and Type it instead visible; no horizontal overflow"},
+  {"criterion": "JRN-59 dropped call callback", "name": "test_tscheck_call_dropped.py", "lane": "backend", "status": "passed", "evidence": "dropped after 2 answers -> latest.kind=callback; its questions equal merge.remaining (answered ones excluded); a second start returns the same callback; callback opener includes 'Sorry'"},
+  {"criterion": "JRN-60/61 one active call + not configured", "name": "test_tscheck_call_active_config.py", "lane": "backend", "status": "passed", "evidence": "POST /calls/start with no header -> 424 'We couldn't place the call. Try again or type it instead.'; 4 concurrent simulated starts -> 1 call_id"},
+  {"criterion": "JRN-60/61 one active call + not configured", "name": "call-panel-sim-call-flow", "lane": "browser", "status": "passed", "evidence": "Real click shows the call-error text; after a double-click the button reads 'Calling you now…' and is disabled (same check as the merge row above)"},
+  {"criterion": "JRN-52/77-80 question list", "name": "test_tscheck_call_questions.py", "lane": "backend", "status": "passed", "evidence": "GET /calls/questions -> order conflict, missing x4, check_prices, check_area, emergency, never_promise, say_no (<=10); opener prefix matches exactly (see notes)"},
+  {"criterion": "JRN-62/63/64 type it instead + Looks right", "name": "test_tscheck_call_typed.py", "lane": "backend", "status": "passed", "evidence": "POST /card/confirm is rejected while conflicts remain; POST /calls/typed adds a fees fact with source_type=owner; after resolving, confirm -> 200 with confirmed_at; PATCH on a fact clears confirmed_at"},
+  {"criterion": "JRN-62/63/64 type it instead + Looks right", "name": "typed-answers-looks-right", "lane": "browser", "status": "passed", "evidence": "Looks right is disabled and shows 'Resolve N items first'; the typed answer shows on the card; after resolving, the badge reads 'Confirmed <time>'; editing a fact brings the Looks right button back"},
+  {"criterion": "JRN-65/67 + regression", "name": "test_tscheck_call_isolation.py", "lane": "backend", "status": "passed", "evidence": "Owner B gets 404 on GET /calls/{A}, on /calls/{A}/recording and on inject; B's state.latest is null"},
+  {"criterion": "JRN-65/67 + regression", "name": "isolation-responsive", "lane": "browser", "status": "passed", "evidence": "Phase-1 browser check re-run passed at 390 and 1440; landing-auth-gate also passed"},
+  {"criterion": "JRN-65/67 + regression", "name": "phase1+2 backend suite", "lane": "backend", "status": "blocked", "evidence": "18 passed, 2 failed; both failures (test_tscheck_study_lifecycle, test_tscheck_card_edits) are from the external website being unreachable ('We couldn't read much from your website')"},
+  {"criterion": "JRN-65/67 + regression", "name": "card-owner-edits", "lane": "browser", "status": "blocked", "evidence": "The edits owner's card has only 1 fact because the website was unreachable; the check needs 3 facts"},
+  {"criterion": "JRN-65/67 + regression", "name": "panel-390-1440", "lane": "browser", "status": "passed", "evidence": "Covered at 390 by call-no-answer-retry-mobile and at 1280 by call-panel-sim-call-flow"}
+ ]
+}

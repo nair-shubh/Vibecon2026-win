@@ -9,6 +9,8 @@ import { Button } from "../components/ui/button";
 import { StudyingView, RunNotices } from "../components/card/StudyProgress";
 import { CardSection } from "../components/card/CardSection";
 import { ConflictsPanel, MissingPanel } from "../components/card/SidePanels";
+import { TeachingCall } from "../components/card/TeachingCall";
+import { PleaseConfirmPanel, LooksRight } from "../components/card/Confirm";
 
 const POLL_MS = 1500;
 
@@ -28,7 +30,7 @@ const useStudyPolling = (run, onFinished, setRun) => {
   }, [run?.active, run?.run_id]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
-const CardHeader = ({ business, card, run, onStudy, starting, onEditSetup }) => (
+const CardHeader = ({ business, card, run, onStudy, starting, onEditSetup, onCard }) => (
   <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
     <div className="min-w-0">
       <span className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">Draft business card</span>
@@ -36,7 +38,8 @@ const CardHeader = ({ business, card, run, onStudy, starting, onEditSetup }) => 
       <p className="mt-2 text-sm text-slate-600 sm:text-base">Everything {business.assistant_name} will know about your business. Fix anything that's wrong, add what's missing.</p>
       {card.studied_at && <p data-testid="card-studied-at" className="mt-1 text-xs text-slate-400">Last studied {new Date(card.studied_at).toLocaleString()}{run?.duration_s ? ` · took ${Math.round(run.duration_s)}s` : ""}</p>}
     </div>
-    <div className="flex flex-col gap-2 sm:flex-row">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <LooksRight card={card} onCard={onCard} />
       <Button variant="ghost" onClick={onEditSetup} data-testid="edit-setup-button" className="h-11 rounded-full font-semibold text-slate-600"><Settings2 className="mr-2 h-4 w-4" />Edit setup</Button>
       <Button onClick={onStudy} disabled={starting} data-testid="study-button" className="lift h-11 rounded-full bg-slate-900 px-6 font-semibold text-white hover:bg-slate-800">
         {starting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />} Study my business
@@ -91,10 +94,12 @@ export default function BusinessCard() {
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-6 md:px-8 md:pt-10">
         {run?.active ? <StudyingView run={run} assistantName={business.assistant_name} /> : (
           <>
-            <CardHeader business={business} card={card} run={run} onStudy={study} starting={starting} onEditSetup={() => navigate("/onboarding?edit=1")} />
+            <CardHeader business={business} card={card} run={run} onStudy={study} starting={starting} onEditSetup={() => navigate("/onboarding?edit=1")} onCard={onCard} />
             <RunNotices run={run} />
+            <TeachingCall assistantName={business.assistant_name} onCard={onCard} reloadCard={load} />
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
               <aside className="space-y-6 lg:order-2 lg:sticky lg:top-24 lg:self-start">
+                <PleaseConfirmPanel items={card.please_confirm || []} onCard={onCard} />
                 <ConflictsPanel conflicts={card.conflicts} onCard={onCard} />
                 <MissingPanel missing={card.missing} onCard={onCard} />
               </aside>

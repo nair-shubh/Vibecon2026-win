@@ -1,6 +1,6 @@
 def test_checkout_not_paid_without_payment(owner):
     owner.put("/business/details", json={"owner_name":"Mike","business_name":"tscheck biz","cell_phone":"(408) 555-0142","website":"mikesplumbing.com","final":True})
-    for pid,amt in (("monthly_99",9900),("founding_19",1900)):
+    for pid,amt in (("monthly_30",3000),("founding_19",1900)):
         r=owner.post("/payments/checkout",json={"plan_id":pid,"origin_url":"http://localhost:3000"}); assert r.status_code==200,r.text
         j=r.json(); assert "checkout.stripe.com" in j["checkout_url"], j
         sid=j["session_id"]

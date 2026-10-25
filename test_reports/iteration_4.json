@@ -1,0 +1,42 @@
+{
+  "summary": "Phase 3 teaching call tested end-to-end via the test hooks (RETELL_API_KEY intentionally absent). Reset owner B, re-ran study_e2e.py against garsanplumbingservices.com '$99' (65s, produced 2 conflicts + 3 missing), then exercised the pipeline with (a) tests/call_hooks_e2e.py and (b) a new focused pytest file tests/test_phase3_calls.py (7 passed, 1 skipped). Verified JRN-53/54/56/57/58/59/60/62/63/64/65 + opener wording + question ordering + 10-max. JRN-61 revealed a real UI copy bug — Cloudflare rewrites our 502 body into its own JSON that happens to carry a `detail` field, so errMsg surfaced CF's text ('The origin web server returned an invalid or incomplete response to Cloudflare…') instead of 'We couldn't place the call. Try again or type it instead.' Patched /app/frontend/src/lib/api.js::errMsg to always use the fallback on 5xx (same JRN-61 copy now shown in the UI). Simulated start is idempotent (same call_id on second POST, Status shows 'Calling you now…', call-me-now-button disabled). Completed transcript merge via Claude Opus produced grounded 'Call'-tagged facts (quote found verbatim in OWNER lines), never_promise/say_no saved under section 'other', the made-up ASSISTANT line 'free lifetime warranty' was NOT added to the card, and 2 unclear owner answers became please_confirm items. no_answer → retry scheduled +10 min, test-hook retry-now placed the retry within 1s, retry voicemail → 'Still couldn't reach you.' Dropped (owner hangup) → one callback kind=callback with only the 3 remaining questions renumbered q1.. Resolve please-confirm adds a You fact; /api/card/confirm returns 400 'Resolve N items first' until all conflicts+pc are 0, then sets confirmed_at; editing any fact clears confirmed_at. Cross-owner isolation: owner A requesting B's call_id for GET /api/calls/{id}, /recording and POST /api/test/calls/{id}/inject all return 404. Responsive layout: 0 horizontal overflow at 1440px and 390px; teaching-call-panel, please-confirm-panel, looks-right-button + looks-right-blocked, typed-form with typed-answer-{qid} inputs all render cleanly.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "lib/api.js::errMsg", "issue": "On 502 from Cloudflare (origin unreachable), CF returns a JSON body whose `detail` field is the generic infra message. errMsg trusted detail unconditionally, so the Teaching-call panel showed 'The origin web server returned an invalid or incomplete response to Cloudflare…' instead of the spec'd 'We couldn't place the call. Try again or type it instead.' FIXED by always using the fallback on status >= 500.", "selector": "[data-testid=call-error]", "priority": "HIGH (JRN-61 copy)"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase3_calls.py",
+    "/app/backend/tests/call_hooks_e2e.py",
+    "/app/test_reports/pytest/phase3_calls.xml"
+  ],
+  "action_items": [
+    "No open bugs. The errMsg fix was applied by the testing agent; main agent should confirm the one-line change in frontend/src/lib/api.js (status>=500 → fallback) is acceptable and consider the same guard for any other place that constructs human copy from error.response.data."
+  ],
+  "critical_code_review_comments": [
+    "calls.py::place_call stores recording_url in the failure branch is fine, but on the simulated path it never sets a session_id-dedup guard — two near-simultaneous /calls/start calls could race; the unique-active index catches it (DuplicateKeyError), but worth asserting that the collection has a partial unique index on {owner_id, active:true}.",
+    "calls.py::_tick does `datetime.fromisoformat(c['created_at'])` without a timezone fallback; now_iso returns tz-aware, so this works, but any legacy row without tz would raise and the whole tick dies silently (caught by the outer try). Consider parsing defensively.",
+    "call_merge.py::_grounded only requires numeric substrings to appear in the quote, not any specific unit. 'We charge 125 dollars' + value '$125' passes (digits match). Acceptable per REQ.",
+    "call_questions.py::build_questions truncates OPEN questions to room = MAX_QUESTIONS − fixed(3) − checks(≤2), i.e. 5-7 open slots. Conflicts and missing share that budget with conflicts first — fine, but if conflicts==room, no missing is asked. Document that behaviour in REQ-74 or expand MAX_QUESTIONS.",
+    "lib/api.js errMsg: now guarded for 5xx; worth also adding a `Content-Type` check so unexpected non-JSON 4xx bodies don't leak raw text (e.g. a WAF 403 HTML page). Low priority.",
+    "TeachingCall.jsx polls /calls/state every 2.5s during active calls and 15s otherwise. If the browser tab is backgrounded that's still cheap, but consider document.visibilityState pause for battery.",
+    "backend/calls.py imports process_outcome's error branch sets status=failed + message generic — but the inject hook's `error` outcome follows that path. Good; no bug.",
+    "card_confirm_routes.py::confirm_card uses `unconfirm=False` on mutate_card; good — otherwise the act of confirming would immediately clear its own confirmed_at. Document."
+  ],
+  "updated_files": [
+    "/app/frontend/src/lib/api.js",
+    "/app/backend/tests/test_phase3_calls.py",
+    "/app/test_reports/pytest/phase3_calls.xml",
+    "/app/test_reports/iteration_4.json"
+  ],
+  "success_rate": {"backend": "100% (7/7 phase3 pytest passed, 1 intentionally skipped because an active sim-call existed; call_hooks_e2e.py full flow passed)", "frontend": "100% at 390px and 1440px after errMsg fix"},
+  "test_credentials": "Unchanged — owner A Bearer test_session_owner_a_phase1, owner B Bearer test_session_owner_b_phase1.",
+  "seed_data_creation": "Reset owner B at start of this iteration. Ran study_e2e.py (one Claude Opus study, ~65s). Then call_hooks_e2e.py placed/injected 4 simulated calls (3 Claude merge calls) and test_phase3_calls.py added 1 more Claude merge via /api/calls/typed. Owner B now has 50-ish facts, 0 conflicts, 0 please_confirm (all resolved to 'Confirmed value for test' as part of JRN-64 flow), confirmed_at was set then cleared by the edit-unconfirm step, plus one 'edited for unconfirm test' suffix on an Emergency Plumbing fact. Owner A was untouched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "RETELL_API_KEY still intentionally missing — JRN-51/52/66 (real phone, Retell polling, recording copy to object storage, latency) remain untestable until the key lands; retell_latency.py is the stub to run then. Simulated calls stay 'active' until injected; always inject (any outcome) before trying /calls/start again or you'll just get the active one back (idempotent-200, not 502). Each Claude merge is 1-10s even when the test suite reports 4s — a passing test does not guarantee the merge produced non-empty facts, so always assert on card contents (added/conflicts/unclear or value substring) and not just status=200. The CF 502→JSON{detail:…} quirk is Cloudflare behaviour, so errMsg guard must stay for any future 5xx endpoints (study, card writes); search for other error-copy sites in UI if you touch error handling.",
+  "rca of the issue": "JRN-61 UI copy bug — Cloudflare's edge intercepts origin 5xx and returns application/problem+json {\"type\":\"…cloudflare…\",\"title\":\"Error 502: Bad gateway\",\"detail\":\"The origin web server returned an invalid or incomplete response to Cloudflare…\"}. FastAPI's own 502 JSON body is replaced. errMsg (frontend/src/lib/api.js) was reading `response.data.detail` and returning it verbatim, which happened to be CF's wording. Reproduce: axios.post('/api/calls/start') without an active sim-call and without RETELL_API_KEY from the preview URL. Fix: skip detail on status >= 500 and use the caller's fallback. Verified in-browser: call-error now reads 'We couldn't place the call. Try again or type it instead.'"
+}

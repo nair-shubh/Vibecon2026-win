@@ -45,7 +45,9 @@ def main():
                  "cell_phone": "(408) 555-0199", "website": SITE, "final": True}).raise_for_status()
     for name, data in files():
         requests.post(f"{BASE}/files", headers=H, files={"file": (name, data)}).raise_for_status()
-    requests.post(f"{BASE}/payments/checkout", headers=H, json={"plan_id": "per_job_10", "origin_url": "https://x.com"}).raise_for_status()
+    sys.path.insert(0, os.path.dirname(__file__))
+    from paid_plan import mark_paid
+    mark_paid(BASE, H)
     t0 = time.time()
     r = requests.post(f"{BASE}/onboarding/complete", headers=H)
     r.raise_for_status()

@@ -12,17 +12,21 @@ import contacts_routes
 import payments_routes
 import study
 import card_routes
+import card_confirm_routes
+import calls
+import practice_routes
+import golive
 
 app = FastAPI(
     title="Booked API (AI salesperson for service businesses)",
-    version="phase-1",
-    description="Phase 1: Google sign-in, onboarding, files, customer CSV, voice, plans and Stripe test payments.",
+    version="phase-4",
+    description="Onboarding, plans, business card study, teaching calls, and text practice with a driving test.",
     openapi_url="/api/openapi.json",
     docs_url="/api/docs",
     redoc_url=None,
 )
 
-for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes):
+for module in (auth_routes, onboarding_routes, files_routes, contacts_routes, payments_routes, study, card_routes, card_confirm_routes, calls, practice_routes, golive):
     app.include_router(module.router)
 
 
@@ -38,6 +42,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+_bg = set()
 
 
 @app.on_event("startup")
@@ -61,6 +68,14 @@ async def startup():
     await db.study_runs.create_index([("owner_id", 1), ("started_at", -1)])
     await db.study_sources.create_index([("run_id", 1), ("owner_id", 1)])
     await study.fail_interrupted_runs()
+    await db.teaching_calls.create_index("call_id", unique=True)
+    await db.teaching_calls.create_index("owner_id", unique=True, partialFilterExpression={"active": True}, name="one_active_call")
+    await db.teaching_calls.create_index([("owner_id", 1), ("created_at", -1)])
+    await db.teaching_calls.create_index([("retry_pending", 1), ("retry_at", 1)])
+    await db.retell_config.create_index("key", unique=True)
+    _bg.add(asyncio.create_task(calls.call_worker()))
+    _bg.add(asyncio.create_task(golive.golive_worker()))
+    _bg.add(asyncio.create_task(golive.gp.pay_worker()))
     await db.payment_transactions.create_index("session_id", unique=True)
     await db.payment_transactions.create_index("owner_id")
     try:

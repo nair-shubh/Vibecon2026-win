@@ -32,6 +32,15 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
 - Background study run with persisted progress (one active per owner), SSRF-safe crawler (≤10 pages), TXT/DOCX/PDF/scanned PDF/image reading (Claude vision), Claude Opus 5.5 card extraction with server-side grounding check, Conflicts + Missing, owner edits tagged "You" that survive re-study, `/card` page.
 - Measured: plumbing site + 4 files 58s / 56s (re-study), salon site + 4 files 69s; 0 ungrounded facts on card.
 
+## Implemented (2026-10, Phase 3: Teaching call via Retell)
+- Owner-started teaching call (Retell REST, retell-llm, cached LLM/agent per model+voice), questions built from the card, polling worker (no webhook), recording copied to object storage, Claude Opus merge tagged "Call" with owner-line grounding, Please confirm, no-answer retry, dropped callback, Type it instead, Looks right.
+- Waiting on RETELL_API_KEY for real calls + latency comparison (claude-4.5-haiku vs gpt-4.1). Pipeline verified via test hooks (X-Simulate-Retell, /api/test/calls/{id}/inject).
+- Retell live config (2026-10): the key and number are in backend .env only. Agents were created for both models, and the voice mapping checks out against list-voices. Opener updated per REQ-105, GPT-4.1 fallback added, call_latency log (REQ-106), and test hooks are host-gated so they never run on a published domain (REQ-107). Ready for the first real call.
+- Phase 4 (2026-10): practice ("<assistant>'s first day") and the driving test at /practice.
+  - Customers, chats, grades, mistakes, lessons, chart and the driving test are all generated live from the loaded card (Claude Haiku 4.5 / Sonnet 5.5 + Jev).
+  - Go Live is gated server-side.
+  - Pre-work: the user's call 1 was repaired, real calls are hard-blocked from tests, and pricing is now $30/month + $19 founding.
+
 ## Backlog
 - P0 Phase 2: AI studies website + files -> draft business card (Claude via Universal key).
 - P1: Stripe webhook signature verification; remove seeded test tokens before go-live; dev reset endpoint.

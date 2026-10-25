@@ -14,8 +14,7 @@ const STEPS = [
 ];
 
 const PLANS = [
-  { label: "$99/month", note: "Unlimited calls and bookings" },
-  { label: "$10 per booked job", note: "Nothing to pay today" },
+  { label: "$30/month", note: "Everything included. Cancel any time" },
   { label: "$19 founding member", note: "One-time, for early supporters" },
 ];
 
@@ -74,7 +73,7 @@ const Pricing = () => (
   <section className="mx-auto max-w-6xl px-5 py-16 md:px-8">
     <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Simple plans</h2>
     <p className="mt-2 text-base text-slate-600">Pick one during setup. Change any time.</p>
-    <div className="mt-8 grid gap-4 md:grid-cols-3">
+    <div className="mt-8 grid gap-4 md:grid-cols-2">
       {PLANS.map((p) => (
         <div key={p.label} className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">
           <Check className="mt-0.5 h-5 w-5 shrink-0 text-teal-600" />

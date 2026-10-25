@@ -9,14 +9,11 @@ DEFAULT_VOICE = "friendly_calm"
 DEFAULT_ASSISTANT_NAME = "Ava"
 
 PLANS = {
-    "monthly_99": {"id": "monthly_99", "label": "$99/month", "amount": 99.00, "currency": "usd",
+    "monthly_30": {"id": "monthly_30", "label": "$30/month", "amount": 30.00, "currency": "usd",
                    "mode": "subscription", "interval": "month",
-                   "description": "Unlimited calls and bookings. Cancel any time."},
-    "per_job_10": {"id": "per_job_10", "label": "$10 per booked job", "amount": 10.00, "currency": "usd",
-                   "mode": None, "interval": None,
-                   "description": "Nothing to pay today. You only pay when a job gets booked."},
+                   "description": "Everything included. Cancel any time."},
     "founding_19": {"id": "founding_19", "label": "$19 founding member", "amount": 19.00, "currency": "usd",
                     "mode": "payment", "interval": None,
                     "description": "One-time payment for early supporters."},
 }
-PLAN_ORDER = ["monthly_99", "per_job_10", "founding_19"]
+PLAN_ORDER = ["monthly_30", "founding_19"]

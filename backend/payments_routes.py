@@ -134,15 +134,25 @@ async def refresh_payment(user=Depends(get_current_user)):
     return await get_business(user)
 
 
-@router.post("/webhook/stripe", summary="Stripe webhook; every event is re-verified against Stripe")
+@router.post("/webhook/stripe", summary="Stripe webhook; signature checked when STRIPE_WEBHOOK_SECRET is set; every event re-verified with Stripe")
 async def stripe_webhook(request: Request):
+    payload = await request.body()
+    secret = os.environ.get("STRIPE_WEBHOOK_SECRET")
     try:
-        event = json.loads(await request.body())
+        if secret:
+            stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""), secret)
+        event = json.loads(payload)
         obj = event["data"]["object"]
         event_type = event["type"]
+    except stripe.error.SignatureVerificationError:
+        raise HTTPException(status_code=400, detail="Invalid signature")
     except (ValueError, KeyError, TypeError):
         raise HTTPException(status_code=400, detail="Invalid payload")
     if event_type.startswith("checkout.session.") and isinstance(obj.get("id"), str):
+        if (obj.get("metadata") or {}).get("booking_id"):
+            import golive_pay
+            await golive_pay.refresh_session(obj["id"])
+            return {"received": True}
         try:
             await _apply_session(obj["id"])
         except HTTPException:

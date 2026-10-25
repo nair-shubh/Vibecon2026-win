@@ -1,8 +1,7 @@
-import os
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from core import get_current_user, now_iso
+from core import get_current_user, now_iso, test_hooks_allowed
 from business import get_business
 from ai_card import SECTION_IDS
 from card_store import mutate_card, new_fact, dismiss
@@ -33,7 +32,7 @@ class FillIn(BaseModel):
 
 async def editor(request: Request, user=Depends(get_current_user)) -> tuple:
     """Auth + test hook: header X-Simulate-Save-Failure: 1 fails the save when ENABLE_TEST_HOOKS=true."""
-    if os.environ.get("ENABLE_TEST_HOOKS", "").lower() == "true" and request.headers.get("X-Simulate-Save-Failure") == "1":
+    if test_hooks_allowed(request) and request.headers.get("X-Simulate-Save-Failure") == "1":
         raise HTTPException(status_code=503, detail=SAVE_ERROR)
     business = await get_business(user)
     return user["user_id"], business["business_id"]

@@ -1,5 +1,4 @@
 """Phase 1 follow-up 1a: Jev CSV auto-sorting backend tests."""
-import io
 import os
 import time
 import pytest

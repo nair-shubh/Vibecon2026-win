@@ -33,8 +33,8 @@ def _finish_onboarding(headers, website="example.com", with_file=False, file_byt
     if with_file:
         r = requests.post(f"{BASE}/files", headers=headers, files={"file": ("notes.txt", file_bytes)})
         assert r.status_code in (200, 201), r.text
-    r = requests.post(f"{BASE}/payments/checkout", headers=headers, json={"plan_id": "per_job_10", "origin_url": "https://x.com"})
-    assert r.status_code == 200, r.text
+    from paid_plan import mark_paid
+    mark_paid(BASE, headers)
     r = requests.post(f"{BASE}/onboarding/complete", headers=headers)
     assert r.status_code == 200, r.text
 
@@ -120,7 +120,7 @@ class TestGroundingAndSaveFailure:
 
         bad = []
         for f in card["facts"]:
-            if f["source_type"] == "owner":
+            if f["source_type"] in ("owner", "call"):
                 continue
             if norm(f.get("evidence_quote", "")) not in norm(text_by_ref.get(f.get("source_ref", ""), "")):
                 bad.append((f["label"], f["source_ref"]))

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { api, errMsg } from "../../lib/api";
 import { StepCard, PrimaryButton, GhostButton } from "./Shell";
 
-const BADGES = { monthly_99: "Most popular", per_job_10: "Pay as you grow", founding_19: "Limited spots" };
+const BADGES = { monthly_30: "Most popular", founding_19: "Limited spots" };
 
 export const PlanStatus = ({ plan }) => {
   if (plan.status === "paid")
@@ -14,7 +14,7 @@ export const PlanStatus = ({ plan }) => {
       </span>
     );
   if (plan.status === "active")
-    return <span data-testid="plan-status" className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">Billed $10 per booked job</span>;
+    return <span data-testid="plan-status" className="inline-flex rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800">{plan.label}</span>;
   return <span data-testid="plan-status" className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">Not paid</span>;
 };
 
@@ -87,7 +87,7 @@ export const StepPlan = ({ business, plans, checking, onBusiness, onBack, onFini
           </button>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         {plans.map((p) => <PlanCard key={p.id} p={p} plan={plan} busy={busy} onPick={pick} />)}
       </div>
     </StepCard>
