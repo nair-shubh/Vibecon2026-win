@@ -210,7 +210,7 @@ async def results(user=Depends(get_current_user)):
                      key=lambda x: x.get("created_at") or x.get("decided_at") or "", reverse=True)
     graded = sum(1 for c in calls if c.get("graded_at"))
     return {
-        "assistant_name": business["assistant_name"],
+        "assistant_name": business["assistant_name"], "business_name": business["business_name"],
         "stats": {"calls": len(calls), "answered": len(answered), "booked": sum(c["outcome"] == "booked" for c in calls),
                   "booking_rate": _rate(answered), "money": gp.totals(bookings, tz),
                   "minutes": round(sum(c.get("duration_s") or 0 for c in calls) / 60, 1)},

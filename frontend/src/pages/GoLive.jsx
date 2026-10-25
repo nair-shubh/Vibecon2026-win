@@ -9,6 +9,7 @@ import { AddPeople } from "../components/golive/AddPeople";
 import { PeopleList, Bookings } from "../components/golive/PeopleList";
 import { PaymentSettings } from "../components/golive/Payments";
 import { IncomingPanel } from "../components/golive/IncomingPanel";
+import { ResetDemo } from "../components/golive/ResetDemo";
 
 export default function GoLive() {
   const { user, logout } = useAuth();
@@ -24,10 +25,13 @@ export default function GoLive() {
       <AppHeader nav email={user?.email} onLogout={async () => { await logout(); navigate("/", { replace: true }); }} />
       <main className="mx-auto max-w-5xl space-y-6 px-4 pb-24 pt-6 md:px-8 md:pt-10">
         <button type="button" onClick={() => navigate("/practice")} data-testid="back-to-practice" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-800"><ArrowLeft className="h-4 w-4" /> Practice</button>
-        <h1 className="font-display text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl" data-testid="golive-title">Go Live</h1>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h1 className="font-display text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl" data-testid="golive-title">Go Live</h1>
+          {user?.is_demo && <ResetDemo onDone={load} />}
+        </div>
         {s.locked ? (
           <div data-testid="golive-locked" className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
-            <p className="flex items-center gap-2 font-semibold text-amber-900"><Lock className="h-4 w-4" /> {s.message}</p>
+            <p className="flex items-center gap-2 font-semibold text-amber-900"><Lock className="h-4 w-4" /> {user?.is_demo ? "Ava is still finishing her driving test on this demo account - try Practice, or check back in a few minutes." : s.message}</p>
             <button type="button" onClick={() => navigate("/practice")} data-testid="golive-locked-practice-link" className="mt-3 text-sm font-semibold text-amber-900 underline">Go to Practice</button>
           </div>
         ) : (

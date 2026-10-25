@@ -40,6 +40,14 @@ AI salesperson for a small plumbing shop. It learns the business, practices in a
   - Customers, chats, grades, mistakes, lessons, chart and the driving test are all generated live from the loaded card (Claude Haiku 4.5 / Sonnet 5.5 + Jev).
   - Go Live is gated server-side.
   - Pre-work: the user's call 1 was repaired, real calls are hard-blocked from tests, and pricing is now $30/month + $19 founding.
+- 2026-10-25 Polish batch:
+  - Demo seed loop: focus practice on the weakest steps, keeps only lessons for those steps, then retakes the test until it hits 8/10 with 100% facts, disclosure and stop. Capped at 6 attempts. The best real pass is snapshotted and restored if a later retake fails.
+  - Judge welcome card (dismissible, with a "Welcome" link to reopen it) and a demo-only "Reset demo" button (403 for other accounts). Reset keeps the Do Not Call list, refuses and pauses while a call is in progress, and is idempotent.
+  - Fact check fix (shared by practice, driving test and real-call grading): a customer's own quoted price that Ava attributes to them is OK, and so is a correct 2-3 item card sum stated with "total/plus/+". Off-card prices Ava offers, matches or promises, wrong sums, and wrong card prices are still caught.
+  - Fact check now judges by meaning: Claude classifies each off-card $ mention as ours, a total, or someone else's number. Totals are checked against card sums, and if Claude fails the rule falls back to strict. No keyword lists.
+  - Final capped run: attempt 1 was cut off by a code reload, attempt 2 scored 8/10 with 100% on facts, disclosure and stop. Go Live is unlocked and the snapshot is saved.
+  - Demo accounts see "Ava is still finishing her driving test..." on a locked Go Live.
+
 
 ## Backlog
 - P0 Phase 2: AI studies website + files -> draft business card (Claude via Universal key).

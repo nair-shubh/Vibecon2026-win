@@ -7,6 +7,7 @@ class User(BaseModel):
     email: str
     name: str = ""
     picture: Optional[str] = None
+    is_demo: bool = False
 
 
 class SessionIn(BaseModel):

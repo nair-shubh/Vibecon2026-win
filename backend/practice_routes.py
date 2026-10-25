@@ -72,8 +72,10 @@ async def _save_conv(owner_id: str, ri: int, ci: int, fields: dict):
 
 
 async def grade(business: dict, card: dict, ot: dict, customer: dict, messages: list) -> dict:
-    claude, jev = await asyncio.gather(pa.grade_with_claude(business, card, ot, customer, messages),
-                                       pc.jev_checks(business["business_name"], messages))
+    claude, jev, meanings = await asyncio.gather(pa.grade_with_claude(business, card, ot, customer, messages),
+                                                pc.jev_checks(business["business_name"], messages),
+                                                pa.classify_prices(business, card, messages, pm) if (pm := pc.price_mentions(card, messages))
+                                                else asyncio.sleep(0, {}))
     steps = {k: {"pass": bool((claude.get("steps") or {}).get(k, {}).get("pass")),
                  "reason": str((claude.get("steps") or {}).get(k, {}).get("reason") or "")[:240]}
              for k in ("opener", "need", "objection", "times", "booking")}
@@ -86,7 +88,7 @@ async def grade(business: dict, card: dict, ot: dict, customer: dict, messages: 
         steps["opener"] = {"pass": disclosure, "reason": "The first message said it's an AI assistant and that the chat is recorded."
                            if disclosure else "The first message didn't say it's an AI assistant and that the chat is recorded."}
     facts = claude.get("stated_facts") or []
-    mistakes = pc.amount_mistakes(card, messages, facts)
+    mistakes = pc.amount_mistakes(card, messages, facts, meanings)
     mistakes += pc.claude_mistakes(card, facts, mistakes)
     for m in mistakes:
         m["text"] = f"Mistake caught: I said {m['said']}, the card says {m['right']}. Fixed."
@@ -296,7 +298,7 @@ async def practice_state(user=Depends(get_current_user)):
     return _public(doc, business, card, ot)
 
 
-async def _start(user: dict, kind: str) -> dict:
+async def _start(user: dict, kind: str, extra: bool = False) -> dict:
     business, card, doc = await _context(user)
     if not card.get("confirmed_at"):
         raise HTTPException(status_code=400, detail="Confirm your card first")
@@ -309,7 +311,7 @@ async def _start(user: dict, kind: str) -> dict:
         raise HTTPException(status_code=400, detail="Finish 3 practice rounds first")
     if kind == "focus":
         last = next((t for t in reversed(doc["runs"]) if t["kind"] == "test" and t["status"] == "done"), None)
-        if not last or last["report"]["passed"]:
+        if not last or (last["report"]["passed"] and not extra):
             raise HTTPException(status_code=400, detail="Practice more is for after a failed driving test")
         focus = "; ".join(last["report"]["failed_checks"])
     elif kind == "practice" and len(done) >= PRACTICE_ROUNDS:

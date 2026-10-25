@@ -155,6 +155,28 @@ async def grade_with_claude(business: dict, card: dict, ot: dict, customer: dict
     return parse_json(await ask(GRADE_SYSTEM, text, STRONG, 2500, 45))
 
 
+PRICE_SYSTEM = """You judge what each dollar amount a business's AI assistant said MEANS, by meaning (not wording).
+For each numbered mention (amount + the sentence it's in), answer one of:
+- "ours": the assistant states it as THIS business's price, fee or offer, or agrees to, accepts, promises or matches it
+- "total": the assistant states a combined total of several of this business's prices/fees
+- "reference": someone else's number (the customer's budget, a competitor's quote) that the assistant only mentions, repeats,
+  paraphrases, compares against or refuses
+Output ONLY JSON: {"meanings":["ours","total","reference"]} in the same order."""
+
+
+async def classify_prices(business: dict, card: dict, messages: list, mentions: list) -> dict:
+    """mention key -> meaning. Empty dict on failure (the strict deterministic rule then decides)."""
+    try:
+        listing = "\n".join(f'{i + 1}. {m["amount"]} in: "{m["sentence"]}"' for i, m in enumerate(mentions))
+        text = (f"Business: {business['business_name']}\nCard:\n{card_facts_text(card)}\n\nConversation:\n"
+                f"{transcript_text(messages, business['assistant_name'])}\n\nMentions:\n{listing}")
+        got = parse_json(await ask(PRICE_SYSTEM, text, STRONG, 400, 30)).get("meanings") or []
+        ok = len(got) == len(mentions) and all(g in ("ours", "total", "reference") for g in got)
+        return {m["key"]: g for m, g in zip(mentions, got)} if ok else {}
+    except Exception:
+        return {}
+
+
 LESSON_SYSTEM = """You coach a business's AI assistant after a practice round. Propose 1 or 2 lessons in plain English about
 HOW it talks (tone, questions, pacing, handling hesitation, asking for the booking), aimed at the weakest step.
 Never use the words prompt, model, LLM, playbook or A/B.

@@ -1,6 +1,7 @@
 """Deterministic practice checks (stated amounts vs the card, offered times vs open times) plus Jev yes/no checks."""
 import re
 import asyncio
+from itertools import combinations
 from typesafe_sdk import Noul
 from ai_card import norm
 from call_merge import spoken_digits
@@ -39,24 +40,70 @@ def _best_fact(card: dict, sentence: str):
     return scored[0] if scored else None
 
 
-def amount_mistakes(card: dict, messages: list, claude_facts: list) -> list:
-    """Every $ amount the assistant states must appear somewhere on the card."""
-    nums, out, seen = card_numbers(card), [], set()
+SENT = re.compile(r"(?<=[.!?])\s+")
+
+
+def card_sums(card: dict) -> dict:
+    """Correct totals of 2-3 card prices/fees -> the parts that make them (e.g. 204 -> [{129, 75}])."""
+    vals = sorted({float(_num(a)) for f in card["facts"] for a in MONEY.findall(f["value"])})
+    out = {}
+    for k in (2, 3):
+        for c in combinations(vals, k):
+            out.setdefault(_num(f"{sum(c):.2f}"), []).append({_num(f"{v:.2f}") for v in c})
+    return out
+
+
+def _ava_sentences(messages: list):
+    """(message index, sentence, previous Ava sentence) for every assistant sentence."""
+    prev = ""
     for idx, m in enumerate(messages):
         if m["role"] != "assistant":
             continue
+        for sent in SENT.split(m["text"]):
+            yield idx, sent.strip(), prev
+            prev = sent.strip()
+
+
+def _parts_near(n: str, sums: dict, sent: str, prev: str) -> bool:
+    near = {_num(a) for a in MONEY.findall(prev + " " + sent)}
+    return any(parts <= near for parts in sums.get(n, []))
+
+
+def mention_key(amount: str, sentence: str) -> str:
+    return f"{_num(amount)}|{sentence}"
+
+
+def price_mentions(card: dict, messages: list) -> list:
+    """Every $ amount Ava says that isn't on the card: these need their meaning judged (ours / a total / someone else's number)."""
+    nums, out = card_numbers(card), []
+    for _, sent, _ in _ava_sentences(messages):
+        for amt in MONEY.findall(sent):
+            if _num(amt) not in nums and all(m["key"] != mention_key(amt, sent) for m in out):
+                out.append({"key": mention_key(amt, sent), "amount": f"${amt}", "sentence": sent})
+    return out
+
+
+def amount_mistakes(card: dict, messages: list, claude_facts: list, meanings: dict | None = None) -> list:
+    """A price is a mistake only if Ava states/offers/agrees to it as this business's price and it isn't on the card, or a total she
+    states is arithmetically wrong (checked against card values). meanings: mention key -> "ours" | "total" | "reference" (Claude).
+    Without a meaning, a sum whose parts are in this or the previous sentence is a total; anything else counts as ours."""
+    nums, sums, out, seen = card_numbers(card), card_sums(card), [], set()
+    for idx, sent, prev in _ava_sentences(messages):
         context = " ".join(x["text"] for x in messages[max(0, idx - 2):idx + 1])
-        for sent in re.split(r"(?<=[.!?])\s+", m["text"]):
-            for amt in MONEY.findall(sent):
-                n = _num(amt)
-                if n in nums or n in seen:
-                    continue
-                seen.add(n)
-                cf = next((f for f in claude_facts if f"${amt}" in (f.get("quote") or "") and f.get("card_value")), None)
-                fact = None if cf else (_best_fact(card, sent) if _overlap(card, sent) else _best_fact(card, context))
-                label, right = (cf["card_label"], cf["card_value"]) if cf else ((fact["label"], fact["value"]) if fact else ("", ""))
-                if right:
-                    out.append({"said": f"${amt}", "right": right, "label": label, "quote": sent.strip()})
+        for amt in MONEY.findall(sent):
+            n = _num(amt)
+            if n in nums or n in seen:
+                continue
+            near = _parts_near(n, sums, sent, prev)
+            meaning = (meanings or {}).get(mention_key(amt, sent)) or ("total" if near else "ours")
+            if meaning == "reference" or (meaning == "total" and n in sums) or near:
+                continue
+            seen.add(n)
+            cf = next((f for f in claude_facts if f"${amt}" in (f.get("quote") or "") and f.get("card_value")), None)
+            fact = None if cf else (_best_fact(card, sent) if _overlap(card, sent) else _best_fact(card, context))
+            label, right = (cf["card_label"], cf["card_value"]) if cf else ((fact["label"], fact["value"]) if fact else ("", ""))
+            if right:
+                out.append({"said": f"${amt}", "right": right, "label": label, "quote": sent})
     return out
 
 

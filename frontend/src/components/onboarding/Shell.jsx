@@ -1,6 +1,8 @@
 import { Check, Loader2, CloudOff } from "lucide-react";
 import { Button } from "../ui/button";
 import { Logo } from "../Logo";
+import { useAuth } from "../../context/AuthContext";
+import { useWelcome, WelcomeCard } from "./Welcome";
 
 export const StepCard = ({ testId, eyebrow, title, subtitle, children, footer }) => (
   <section data-testid={testId} className="rise rounded-2xl border border-slate-200/80 bg-white shadow-[0_10px_30px_-5px_rgba(15,23,42,0.08)]">
@@ -44,7 +46,19 @@ const SaveIndicator = ({ state }) => {
 
 const NAV = [["/card", "Card"], ["/practice", "Practice"], ["/golive", "Go Live"], ["/results", "Results"]];
 
-export const AppHeader = ({ email, saveState, onLogout, nav }) => (
+export const AppHeader = (props) => {
+  const { user } = useAuth();
+  const w = useWelcome();
+  const demo = props.nav && user?.is_demo;
+  return (
+    <>
+      <Header {...props} onWelcome={demo && !w.open ? w.reopen : null} />
+      {demo && w.open && <WelcomeCard onClose={w.close} />}
+    </>
+  );
+};
+
+const Header = ({ email, saveState, onLogout, nav, onWelcome }) => (
   <header className="sticky top-0 z-50 border-b border-slate-200/60 bg-white/85 backdrop-blur-md">
     <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8">
       <div className="flex min-w-0 items-center gap-4 md:gap-6">
@@ -59,6 +73,7 @@ export const AppHeader = ({ email, saveState, onLogout, nav }) => (
         )}
       </div>
       <div className="flex items-center gap-3 md:gap-5">
+        {onWelcome && <button type="button" onClick={onWelcome} data-testid="welcome-reopen-link" className="text-sm font-medium text-teal-700 hover:underline">Welcome</button>}
         {saveState && <SaveIndicator state={saveState} />}
         <span data-testid="header-user-email" className="hidden text-sm text-slate-500 md:inline">{email}</span>
         <Button data-testid="logout-button" variant="outline" size="sm" onClick={onLogout} className="rounded-full border-slate-300 font-semibold">
